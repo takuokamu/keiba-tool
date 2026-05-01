@@ -1,0 +1,3566 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>競馬予想ツール - パーサー検証 v1</title>
+<style>
+  * { box-sizing: border-box; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, 'Hiragino Sans', sans-serif;
+    margin: 0;
+    padding: 16px;
+    background: #f5f5f7;
+    color: #1d1d1f;
+  }
+  h1 { font-size: 20px; margin: 0 0 16px; }
+  h2 { font-size: 16px; margin: 24px 0 8px; }
+  .card {
+    background: #fff;
+    border-radius: 12px;
+    padding: 16px;
+    margin-bottom: 16px;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.05);
+  }
+  textarea {
+    width: 100%;
+    height: 200px;
+    border: 1px solid #d2d2d7;
+    border-radius: 8px;
+    padding: 12px;
+    font-family: monospace;
+    font-size: 12px;
+    resize: vertical;
+  }
+  button {
+    background: #007aff;
+    color: #fff;
+    border: none;
+    border-radius: 8px;
+    padding: 10px 20px;
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+    margin-top: 8px;
+  }
+  button:hover { background: #0056cc; }
+  .result {
+    background: #1d1d1f;
+    color: #f5f5f7;
+    padding: 12px;
+    border-radius: 8px;
+    font-family: monospace;
+    font-size: 11px;
+    max-height: 600px;
+    overflow: auto;
+    white-space: pre-wrap;
+  }
+  .race-info {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+    gap: 8px;
+    margin-bottom: 12px;
+  }
+  .race-info-item {
+    background: #f5f5f7;
+    padding: 8px;
+    border-radius: 6px;
+    font-size: 12px;
+  }
+  .race-info-item .label {
+    color: #86868b;
+    font-size: 10px;
+    display: block;
+  }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 11px;
+  }
+  th, td {
+    padding: 6px 8px;
+    text-align: left;
+    border-bottom: 1px solid #e5e5ea;
+  }
+  th {
+    background: #f5f5f7;
+    font-weight: 600;
+  }
+  .horse-card {
+    border: 1px solid #e5e5ea;
+    border-radius: 8px;
+    padding: 12px;
+    margin-bottom: 12px;
+  }
+  .horse-header {
+    display: flex;
+    align-items: baseline;
+    gap: 8px;
+    margin-bottom: 8px;
+  }
+  .horse-num {
+    background: #007aff;
+    color: #fff;
+    width: 28px;
+    height: 28px;
+    border-radius: 50%;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: 600;
+    font-size: 13px;
+  }
+  .horse-name { font-weight: 600; font-size: 14px; }
+  .horse-meta { font-size: 11px; color: #86868b; }
+  .past-races {
+    display: grid;
+    gap: 4px;
+    font-size: 11px;
+  }
+  .past-race {
+    display: grid;
+    grid-template-columns: 70px 100px 50px 70px 60px 40px 40px 80px 70px;
+    gap: 4px;
+    padding: 4px;
+    background: #fafafa;
+    border-radius: 4px;
+    align-items: center;
+  }
+  .pace-S { color: #5856d6; font-weight: 600; }
+  .pace-M { color: #86868b; }
+  .pace-H { color: #ff3b30; font-weight: 600; }
+  .tab-buttons { display: flex; gap: 8px; margin-bottom: 12px; }
+  .tab-buttons button { flex: 1; background: #fff; color: #1d1d1f; border: 1px solid #d2d2d7; }
+  .tab-buttons button.active { background: #007aff; color: #fff; border-color: #007aff; }
+  .tab { display: none; }
+  .tab.active { display: block; }
+  .warn { background: #fff3cd; padding: 8px; border-radius: 6px; font-size: 12px; margin: 8px 0; }
+  .err { background: #ffe5e5; padding: 8px; border-radius: 6px; font-size: 12px; margin: 8px 0; }
+  
+  /* Phase 3 追加スタイル */
+  .badge {
+    display: inline-block;
+    font-size: 11px;
+    padding: 3px 8px;
+    border-radius: 10px;
+    margin-right: 4px;
+    margin-bottom: 4px;
+    font-weight: 500;
+  }
+  .seg {
+    display: inline-flex;
+    flex-wrap: wrap;
+    background: #f5f5f7;
+    border-radius: 8px;
+    padding: 2px;
+  }
+  .seg-btn {
+    background: transparent;
+    color: #1d1d1f;
+    border: none;
+    padding: 6px 14px;
+    font-size: 12px;
+    border-radius: 6px;
+    margin: 0;
+    font-weight: 500;
+  }
+  .seg-btn.active {
+    background: #fff;
+    color: #007aff;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+  }
+  .seg-btn:hover { background: #fff; }
+  .rank-btn {
+    background: #f5f5f7;
+    color: #86868b;
+    border: 1px solid transparent;
+    padding: 4px 10px;
+    font-size: 11px;
+    margin: 0 2px;
+    font-weight: 600;
+    border-radius: 6px;
+    width: 32px;
+  }
+  .rank-btn.rank-a { background: #34c759; color: #fff; }
+  .rank-btn.rank-b { background: #007aff; color: #fff; }
+  .rank-btn.rank-c { background: #86868b; color: #fff; }
+  .horse-card.caution {
+    background: #fffbf2;
+    border-color: #ffd60a;
+  }
+  details summary { outline: none; }
+  details summary:hover { color: #0056cc; }
+  
+  /* Phase 5 追加スタイル */
+  .mode-tabs {
+    display: flex;
+    gap: 4px;
+    background: #f5f5f7;
+    padding: 4px;
+    border-radius: 10px;
+    margin-bottom: 16px;
+  }
+  .mode-tab {
+    flex: 1;
+    background: transparent;
+    color: #1d1d1f;
+    border: none;
+    padding: 10px;
+    font-size: 13px;
+    font-weight: 600;
+    border-radius: 8px;
+    margin: 0;
+  }
+  .mode-tab.active {
+    background: #fff;
+    color: #007aff;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+  }
+  .review-horse {
+    border: 1px solid #e5e5ea;
+    border-radius: 8px;
+    padding: 10px 12px;
+    margin-bottom: 8px;
+  }
+  .review-horse.modified {
+    border-color: #007aff;
+    background: #f0f8ff;
+  }
+  .review-horse-header {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 6px;
+  }
+  .review-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: 6px;
+  }
+  .review-row label {
+    font-size: 11px;
+    color: #86868b;
+    margin-right: 4px;
+    min-width: 60px;
+  }
+  .mini-seg {
+    display: inline-flex;
+    background: #f5f5f7;
+    border-radius: 6px;
+    padding: 2px;
+  }
+  .mini-seg button {
+    background: transparent;
+    color: #1d1d1f;
+    border: none;
+    padding: 4px 10px;
+    font-size: 11px;
+    border-radius: 4px;
+    margin: 0;
+    font-weight: 500;
+  }
+  .mini-seg button.active {
+    background: #007aff;
+    color: #fff;
+  }
+  .review-horse textarea {
+    width: 100%;
+    min-height: 50px;
+    margin-top: 6px;
+    font-size: 12px;
+    padding: 6px;
+    border: 1px solid #d2d2d7;
+    border-radius: 6px;
+    font-family: inherit;
+    resize: vertical;
+  }
+  .csv-output {
+    background: #1d1d1f;
+    color: #f5f5f7;
+    padding: 10px;
+    border-radius: 6px;
+    font-family: monospace;
+    font-size: 11px;
+    overflow: auto;
+    max-height: 200px;
+    white-space: pre;
+  }
+  .comment-toggle {
+    margin-left: auto;
+    background: #f5f5f7;
+    color: #1d1d1f;
+    border: none;
+    padding: 4px 10px;
+    font-size: 13px;
+    border-radius: 6px;
+    margin: 0;
+    cursor: pointer;
+    position: relative;
+  }
+  .comment-toggle.open {
+    background: #007aff;
+    color: #fff;
+  }
+  .comment-toggle:hover { opacity: 0.85; }
+  .comment-dot {
+    display: inline-block;
+    width: 6px;
+    height: 6px;
+    background: #ff3b30;
+    border-radius: 50%;
+    margin-left: 2px;
+    vertical-align: super;
+  }
+  .comment-toggle.open .comment-dot { background: #fff; }
+  
+  /* Phase 6 追加スタイル */
+  .upload-btn {
+    display: inline-flex;
+    align-items: center;
+    background: #007aff;
+    color: #fff;
+    padding: 8px 14px;
+    border-radius: 8px;
+    font-size: 13px;
+    font-weight: 500;
+    cursor: pointer;
+    align-self: flex-start;
+  }
+  .upload-btn:hover { opacity: 0.85; }
+  .past-review-item {
+    padding: 8px 10px;
+    background: #faf9ff;
+    border: 1px solid #e8e6f5;
+    border-radius: 6px;
+    border-left: 3px solid #5856d6;
+  }
+  
+  /* 重複ダイアログ */
+  .duplicate-dialog-overlay {
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    background: rgba(0,0,0,0.5);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    z-index: 9999;
+    padding: 16px;
+  }
+  .duplicate-dialog {
+    background: #fff;
+    border-radius: 14px;
+    padding: 20px;
+    max-width: 400px;
+    width: 100%;
+    box-shadow: 0 10px 40px rgba(0,0,0,0.2);
+  }
+  .duplicate-dialog h3 {
+    margin: 0 0 12px;
+    font-size: 16px;
+    color: #ff9500;
+  }
+  .duplicate-info {
+    background: #f5f5f7;
+    border-radius: 8px;
+    padding: 12px;
+    margin-bottom: 16px;
+    font-size: 13px;
+  }
+  .duplicate-actions {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .duplicate-actions button {
+    width: 100%;
+    margin: 0;
+    padding: 10px;
+    font-size: 13px;
+  }
+</style>
+</head>
+<body>
+
+<h1>🐎 パーサー検証 v1</h1>
+
+<div class="card">
+  <h2>馬柱テキスト入力</h2>
+  <textarea id="input" placeholder="netkeibaの競馬新聞ビューからコピペしてください..."></textarea>
+  <button onclick="runParse()">解析する</button>
+  <button onclick="loadSample()" style="background:#86868b; margin-left:8px;">サンプル読込</button>
+</div>
+
+<div id="output"></div>
+
+<script>
+/* ============================================================
+ *  競馬予想・回顧ツール
+ *  
+ *  【コードの章立て（目次）】
+ *  
+ *  1. パーサー（共通エントリポイント）       行 410-440
+ *  2. パーサー（PC版）                       行 450-1080
+ *      - parseUmabashiraPC（メインフロー）
+ *      - parseRaceHeaderPC（レース情報）
+ *      - parseHorsesPC / parseHorseBlockPC（各馬）
+ *      - parsePastRacesPC / parseSinglePastRacePC（過去走）
+ *  3. パーサー（SP版）                       行 1080-1670
+ *      - parseRaceHeader（レース情報）
+ *      - parseHorses / parseHorseBlock（各馬）
+ *      - parsePastRaces / parseSinglePastRace（過去走）
+ *  4. 共通ヘルパー（パーサー用）              行 1060-1080
+ *      - parseCornerPositions
+ *      - generatePseudoRaceName / detectClassFromHeader
+ *  5. 分類ロジック（脚質・ペース・フラグ）    行 1670-1840
+ *      - classifyRunStyle（5分類: 確逃/可逃/確先/可先/差追）
+ *      - classifyPace（5分類: ハイ確/ハイ寄り/ミドル/ミ-ス/スロー確）
+ *      - classifyDistance / classifyCourseChange / classifyDistanceTooShort
+ *      - classifyPaceAdjustment / classifyBiasMismatch
+ *      - computeAllFlags（全フラグ集約）
+ *  6. CSV関連                                 行 1846-1900
+ *      - normalizeName（馬名正規化）
+ *      - parseCSV
+ *  7. IndexedDB（過去回顧の永続化）           行 1900-2090
+ *      - openDB / saveRaceToDB / saveHorseReviewToDB
+ *      - getReviewsByHorseName / getDBStats / clearDB
+ *      - importCSV / handleCSVUpload / loadPastReviewsForCurrentRace
+ *  8. Googleスプレッドシート連携              行 2090-2300
+ *      - loadGSheetUrls / saveGSheetUrls / normalizeGSheetUrl
+ *      - fetchGSheetCsv / importFromGSheet / syncFromGSheet
+ *      - openGSheetSettings / saveGSheetSettings
+ *  9. State管理                               行 2300-2450
+ *      - state定義
+ *      - localStorage自動保存（saveStateToLocalStorage他）
+ *      - 各種setter（setBias, setMode, setRank, etc）
+ * 10. 解析実行・重複検知                      行 2450-2620
+ *      - runParse / applyNewRaceParse
+ *      - checkDuplicateRace / showDuplicateDialog / loadExistingReview
+ * 11. レンダリング                            行 2620-3300
+ *      - render（メインエントリ）
+ *      - renderPredictMode（予想モード）
+ *      - renderReviewMode / renderReviewHorse（回顧モード）
+ *      - renderHorse / renderPastReviews（個別の馬カード）
+ * 12. CSV出力                                行 2920-3140
+ *      - generateRaceId / getEffectiveRaceId
+ *      - buildRaceCSV / buildHorsesCSV
+ *      - downloadCSV / fallbackDownload / copyCSVToClipboard / csvToTsv
+ * 13. UIヘルパー                              行 3137-3325
+ *      - segBtn / kv / runStyleSummary / formatRaceIdDate
+ *      - switchTab / escapeHtml
+ * 14. サンプルデータ・初期化                  行 3325末尾
+ *      - loadSample / DOMContentLoaded
+ * ============================================================ */
+
+// ===========================================================
+// 1. パーサー（共通エントリポイント）
+// ===========================================================
+
+/**
+ * netkeibaの競馬新聞ビューからコピペした馬柱テキストをパースする
+ * @param {string} raw - 生テキスト
+ * @returns {object} パース結果
+ */
+function parseUmabashira(raw) {
+  const lines = raw.split('\n').map(l => l.trim());
+  
+  // 形式判定
+  const format = detectFormat(lines);
+  
+  if (format === 'pc') {
+    return parseUmabashiraPC(lines);
+  }
+  // デフォルトはスマホ版
+  return parseUmabashiraSP(lines);
+}
+
+function detectFormat(lines) {
+  // PC版の特徴：「発走 /」を含む発走時刻行、または「映像を見る」が頻出
+  let videoCount = 0;
+  let hasPcStartLine = false;
+  
+  for (const l of lines) {
+    if (/発走\s*\/.*[芝ダ]\d+m/.test(l)) {
+      hasPcStartLine = true;
+    }
+    if (l.includes('映像を見る')) {
+      videoCount++;
+    }
+  }
+  
+  if (hasPcStartLine || videoCount >= 5) return 'pc';
+  return 'sp';
+}
+
+function parseUmabashiraSP(lines) {
+  return {
+    race: parseRaceHeader(lines),
+    horses: parseHorses(lines),
+    errors: []
+  };
+}
+
+// ===========================================================
+// 2. パーサー（PC版）
+// ===========================================================
+function parseUmabashiraPC(lines) {
+  return {
+    race: parseRaceHeaderPC(lines),
+    horses: parseHorsesPC(lines),
+    errors: []
+  };
+}
+
+function parseRaceHeaderPC(lines) {
+  const race = {
+    raceName: null,
+    grade: null,
+    startTime: null,
+    distance: null,
+    surface: null,
+    direction: null,
+    courseType: null,
+    courseLetter: null,
+    headCount: null,
+    weather: null,
+    trackCondition: null,
+    date: null,
+    venue: null,
+    raceNum: null,
+    raceId: null,
+  };
+  
+  // 馬データの開始位置
+  let horseStartIdx = lines.length;
+  for (let i = 0; i < lines.length; i++) {
+    if (/のデータベース$/.test(lines[i])) {
+      horseStartIdx = i;
+      break;
+    }
+  }
+  const headerLines = lines.slice(0, horseStartIdx);
+  
+  // 発走情報の行: 「15:15発走 / 芝1200m (右 B) / 天候:晴 / 馬場:良」
+  // 未来レースでは天候・馬場が省略されることがある: 「15:40発走 / 芝3200m (右 外 C)」
+  let startInfoIdx = -1;
+  for (let i = 0; i < headerLines.length; i++) {
+    const l = headerLines[i];
+    // まず時刻+距離+コースだけ取れるパターンで判定
+    const baseMatch = l.match(/^(\d{1,2}:\d{2})発走\s*\/\s*(芝|ダ)(\d+)m\s*\(([^)]+)\)/);
+    if (baseMatch) {
+      startInfoIdx = i;
+      race.startTime = baseMatch[1];
+      race.surface = baseMatch[2];
+      race.distance = parseInt(baseMatch[3]);
+      const courseInfo = baseMatch[4];
+      
+      const ci = courseInfo.split(/\s+/);
+      race.direction = ci[0];
+      const lastChar = ci[ci.length - 1];
+      if (/^[A-D]$/.test(lastChar)) race.courseLetter = lastChar;
+      if (ci.includes('外')) race.courseType = '外';
+      else if (ci.includes('内')) race.courseType = '内';
+      
+      // 天候・馬場（あれば）
+      const weatherMatch = l.match(/天候[:：](\S+)/);
+      if (weatherMatch) race.weather = weatherMatch[1];
+      const trackMatch = l.match(/馬場[:：](\S+)/);
+      if (trackMatch) race.trackCondition = trackMatch[1];
+      
+      break;
+    }
+    // 直線コース「直1000」の場合
+    const direct = l.match(/^(\d{1,2}:\d{2})発走\s*\/\s*(芝|ダ)(\d+)m\s*\(直線\s*([A-D])?\)/);
+    if (direct) {
+      startInfoIdx = i;
+      race.startTime = direct[1];
+      race.surface = direct[2];
+      race.distance = parseInt(direct[3]);
+      race.direction = '直線';
+      if (direct[4]) race.courseLetter = direct[4];
+      
+      const weatherMatch = l.match(/天候[:：](\S+)/);
+      if (weatherMatch) race.weather = weatherMatch[1];
+      const trackMatch = l.match(/馬場[:：](\S+)/);
+      if (trackMatch) race.trackCondition = trackMatch[1];
+      
+      break;
+    }
+  }
+  
+  // R番号: 発走情報行のすぐ上にある
+  // 直前の非空行が「11R」のような形式
+  if (startInfoIdx > 0) {
+    for (let i = startInfoIdx - 1; i >= 0; i--) {
+      const l = headerLines[i];
+      if (!l) continue;
+      // R番号（先頭に他の数字を伴うこともある「11R」）
+      const rMatch = l.match(/^(\d{1,2})R$/);
+      if (rMatch) {
+        race.raceNum = parseInt(rMatch[1]);
+        break;
+      }
+    }
+  }
+  
+  // レース名: R番号の下、発走情報の上
+  // 例：「モルガナイトS」「マイラーズC」「3歳未勝利」「3歳1勝クラス」
+  if (startInfoIdx > 0) {
+    for (let i = startInfoIdx - 1; i >= 0; i--) {
+      const l = headerLines[i];
+      if (!l) continue;
+      // R番号は除外
+      if (/^\d{1,2}R$/.test(l)) continue;
+      // 発走時刻系も除外
+      if (/^\d+:\d+/.test(l)) continue;
+      // 数字単独・記号のみは除外
+      if (/^[\d\-\s]+$/.test(l)) continue;
+      
+      // 「マイラーズC」「天皇賞(春)」「3歳未勝利」「3歳1勝クラス」「2歳新馬」など
+      if (l.length >= 2 && l.length <= 30 &&
+          /[ァ-ヴー一-龠]/.test(l) &&
+          !l.includes('発走')) {
+        race.raceName = l;
+        break;
+      }
+    }
+  }
+  
+  // 開催場・頭数・グレード: 「1回 福島 6日目 サラ系４歳以上 オープン (国際)(特指) ハンデ 16頭」
+  // ※GⅠ/GⅡ/GⅢはPC版テキストではコピーできない（CSSや画像で表示されているため自動取得不可）
+  //   オープン/未勝利/新馬/〇勝クラスは「サラ系...〜頭」の行から拾える
+  //   重賞の場合は「オープン」と表示されるが、ユーザーが手動でG1/G2/G3に上書きする
+  for (let i = 0; i < headerLines.length; i++) {
+    const l = headerLines[i];
+    const venueMatch = l.match(/(?:\d+回\s+)?(京都|東京|中山|阪神|中京|小倉|福島|新潟|札幌|函館)\s+\d+日目/);
+    if (venueMatch) {
+      race.venue = venueMatch[1];
+      const headMatch = l.match(/(\d+)頭/);
+      if (headMatch) race.headCount = parseInt(headMatch[1]);
+      
+      // グレード/クラス判定
+      // 「オープン」「未勝利」「新馬」「１勝クラス」「２勝クラス」「３勝クラス」
+      const cls = detectClassFromHeader(l);
+      if (cls.grade) race.grade = cls.grade;
+      if (cls.className) race.className = cls.className;
+      break;
+    }
+  }
+  
+  return race;
+}
+
+// 開催情報行から擬似レース名を生成
+// 例:「2回 東京 1日目 サラ系３歳 オープン」→ null（オープンは固有名があるはず、なければ「3歳オープン」）
+//    「1回 福島 1日目 サラ系３歳 未勝利」→「3歳未勝利」
+//    「1回 京都 5日目 サラ系４歳以上 １勝クラス」→「4歳以上1勝クラス」
+//    「2回 東京 8日目 サラ系２歳 新馬」→「2歳新馬」
+function generatePseudoRaceName(l) {
+  // 年齢条件抽出: 「サラ系３歳」「サラ系３歳以上」「サラ系４歳以上」など
+  // 全角数字も対応
+  const ageMatch = l.match(/サラ系([０-９0-9]+)歳(以上)?/);
+  if (!ageMatch) return null;
+  
+  const age = ageMatch[1].replace(/[０-９]/g, ch => '0123456789'['０１２３４５６７８９'.indexOf(ch)]);
+  const olderSuffix = ageMatch[2] || '';
+  const ageStr = `${age}歳${olderSuffix}`;
+  
+  // クラス
+  const cls = detectClassFromHeader(l);
+  if (!cls.className) return null;
+  
+  return `${ageStr}${cls.className}`;
+}
+
+// 開催情報行からクラス情報を抽出
+function detectClassFromHeader(l) {
+  const result = { grade: null, className: null };
+  
+  if (/オープン/.test(l)) {
+    result.grade = 'OP';
+    result.className = 'オープン';
+  } else if (/未勝利/.test(l)) {
+    result.grade = '未勝利';
+    result.className = '未勝利';
+  } else if (/新馬/.test(l)) {
+    result.grade = '新馬';
+    result.className = '新馬';
+  } else if (/[１1]勝クラス/.test(l)) {
+    result.grade = '1勝';
+    result.className = '1勝クラス';
+  } else if (/[２2]勝クラス/.test(l)) {
+    result.grade = '2勝';
+    result.className = '2勝クラス';
+  } else if (/[３3]勝クラス/.test(l)) {
+    result.grade = '3勝';
+    result.className = '3勝クラス';
+  }
+  return result;
+}
+
+function parseHorsesPC(lines) {
+  // PC版の馬の開始位置検出
+  // パターン1: [枠番] [馬番] [印] [父馬名] ...（出走確定後）
+  // パターン2: [印] [父馬名] ...（出走想定段階で枠・馬番未発表）
+  // 印として扱う記号:「--」「◯」「○」「◎」「▲」「△」「☆」「✕」「×」「消」「☓」「注」
+  const MARK_RE = /^(--|消|注|◎|◯|○|▲|△|☆|✕|×|☓)$/;
+  const horseStarts = [];
+  
+  for (let i = 0; i < lines.length - 4; i++) {
+    // パターン1: 数字 → 数字 → 印
+    if (/^\d{1,2}$/.test(lines[i]) && 
+        /^\d{1,2}$/.test(lines[i+1]) && 
+        MARK_RE.test(lines[i+2])) {
+      const sireName = lines[i+3];
+      if (sireName && /[ァ-ヴー一-龠a-zA-Z]/.test(sireName) && !/^\d/.test(sireName)) {
+        horseStarts.push({
+          idx: i,
+          frameNum: parseInt(lines[i]),
+          horseNum: parseInt(lines[i+1]),
+          dataStartOffset: 3
+        });
+        continue;
+      }
+    }
+    
+    // パターン2: 印 → 父馬名（枠・馬番なし）
+    if (MARK_RE.test(lines[i])) {
+      // 直前が数字×2じゃないかチェック（パターン1とのダブり回避）
+      const prev1 = i >= 1 ? lines[i-1] : '';
+      const prev2 = i >= 2 ? lines[i-2] : '';
+      if (/^\d{1,2}$/.test(prev1) && /^\d{1,2}$/.test(prev2)) {
+        continue;
+      }
+      
+      const sireName = lines[i+1];
+      if (sireName && /[ァ-ヴー一-龠a-zA-Z]/.test(sireName) && !/^\d/.test(sireName)) {
+        const horseName = lines[i+2];
+        if (horseName && /[ァ-ヴー一-龠a-zA-Z]/.test(horseName)) {
+          horseStarts.push({
+            idx: i,
+            frameNum: null,
+            horseNum: null,
+            dataStartOffset: 1
+          });
+        }
+      }
+    }
+  }
+  
+  const horses = [];
+  for (let h = 0; h < horseStarts.length; h++) {
+    const cur = horseStarts[h];
+    const next = horseStarts[h+1];
+    const endIdx = next ? next.idx : lines.length;
+    const block = lines.slice(cur.idx, endIdx);
+    horses.push(parseHorseBlockPC(block, cur));
+  }
+  
+  return horses;
+}
+
+function parseHorseBlockPC(block, info) {
+  const horse = createEmptyHorse();
+  horse.num = info.horseNum;
+  horse.frameNum = info.frameNum;
+  
+  // 父馬名・馬名・母馬名・(母父) のオフセット
+  // PC版の構造（dataStartOffset=1: 印行のみ、dataStartOffset=3: 枠+馬番+印）:
+  //   block[offset]   = 父馬名
+  //   block[offset+1] = 馬名（末尾Bあり）
+  //   block[offset+2] = 母馬名
+  //   block[offset+3] = (母父)
+  const offset = info.dataStartOffset;
+  
+  if (block[offset]) horse.sireName = block[offset];
+  if (block[offset + 1]) {
+    horse.name = block[offset + 1].replace(/B$/, '');
+  }
+  if (block[offset + 2]) horse.damName = block[offset + 2];
+  if (block[offset + 3] && block[offset + 3].startsWith('(') && block[offset + 3].endsWith(')')) {
+    horse.damSireName = block[offset + 3].slice(1, -1);
+  }
+  
+  // それ以降の行をスキャンして基本情報を抽出（共通ロジック）
+  extractHorseBasicInfo(block, horse, offset + 4);
+  
+  // 前走データ
+  horse.pastRaces = parsePastRacesPC(block);
+  
+  return horse;
+}
+
+function parsePastRacesPC(block) {
+  // 前走の開始: 「02/15  小倉 11R OP映像を見る」のような行
+  const raceStarts = [];
+  for (let i = 0; i < block.length; i++) {
+    // MM/DD で始まる行を探す
+    if (/^\d{2}\/\d{2}\s+\S+\s+\d+R/.test(block[i])) {
+      raceStarts.push(i);
+    }
+  }
+  
+  const races = [];
+  for (let r = 0; r < raceStarts.length; r++) {
+    const start = raceStarts[r];
+    const end = raceStarts[r+1] || block.length;
+    let raceBlock = block.slice(start, end);
+    
+    // 集計行で打ち切り
+    let actualEnd = raceBlock.length;
+    for (let i = 0; i < raceBlock.length; i++) {
+      if (/^(全場芝|全場ダ|京都|東京|中山|阪神|中京|新潟|札幌|函館|福島|小倉|重不芝|重不ダ)\s/.test(raceBlock[i])
+          || /^(全場芝|全場ダ|福島芝|京都芝|東京芝|中山芝|阪神芝|新潟芝|札幌芝|函館芝|小倉芝|中京芝|重不芝|重不ダ)\d?/.test(raceBlock[i])) {
+        if (i > 3) {
+          actualEnd = i;
+          break;
+        }
+      }
+    }
+    raceBlock = raceBlock.slice(0, actualEnd);
+    
+    const r1 = parseSinglePastRacePC(raceBlock);
+    if (r1) races.push(r1);
+  }
+  
+  return races;
+}
+
+function parseSinglePastRacePC(rb) {
+  const race = {
+    date: null,
+    dateMmDd: null,
+    venue: null,
+    raceNum: null,
+    raceName: null,
+    grade: null,
+    finishOrder: null,
+    headCount: null,
+    horseNum: null,
+    popularity: null,
+    distance: null,
+    surface: null,
+    courseDirection: null,
+    courseLetter: null,
+    trackCondition: null,
+    time: null,
+    jockey: null,
+    burden: null,
+    bodyWeight: null,
+    bodyWeightDiff: null,
+    firstHalf3F: null,
+    cornerPositions: null,
+    last3F: null,
+    pace: null,
+    firstPlaceHorse: null,
+    isWinner: false,
+    margin: null,
+    comment: null,
+    blinker: false,
+  };
+  
+  // 1行目: 「02/15  小倉 11R OP映像を見る」または「02/15  小倉 11R G2映像を見る」
+  // 「映像を見る」を除去してパース
+  const head = rb[0].replace(/映像を見る$/, '').trim();
+  const headMatch = head.match(/^(\d{2})\/(\d{2})\s+(\S+)\s+(\d+)R\s*(\S+)?$/);
+  if (headMatch) {
+    race.dateMmDd = `${headMatch[1]}/${headMatch[2]}`;
+    race.venue = headMatch[3];
+    race.raceNum = parseInt(headMatch[4]);
+    if (headMatch[5]) {
+      race.grade = headMatch[5];
+    }
+  }
+  
+  // 2行目: レース名 + 国際/国牝
+  // 例: 「北九州短距 国際」、「淀短距離Ｓ 国際」、「ファイナル」（条件なし時）
+  if (rb[1]) {
+    const m = rb[1].match(/^(.+?)(?:\s+(国際|国牝))?$/);
+    if (m) {
+      race.raceName = m[1].trim();
+    }
+  }
+  
+  // 3行目: 条件 「別定」「ﾊﾝﾃﾞ」「定量」「馬齢」
+  // この行をスキップ
+  
+  // 残り行をスキャン
+  for (let i = 1; i < rb.length; i++) {
+    const l = rb[i];
+    
+    // 着順・頭数・馬番・人気: 「4 18頭 6番 15人気」または「11 16頭 12番 16人気」
+    const finishMatch = l.match(/^(除|中|\d+)\s+(\d+)頭\s+(\d+)番\s+(--|\d+)人気$/);
+    if (finishMatch && race.finishOrder === null) {
+      race.finishOrder = finishMatch[1] === '除' || finishMatch[1] === '中' ? finishMatch[1] : parseInt(finishMatch[1]);
+      race.headCount = parseInt(finishMatch[2]);
+      race.horseNum = parseInt(finishMatch[3]);
+      race.popularity = finishMatch[4] === '--' ? null : parseInt(finishMatch[4]);
+    }
+    
+    // 距離・コース・馬場・タイム: 「芝1200 右B 稍 1:08.7」「直1000 直線B 稍 0:56.9」「ダ1200 右 良 1:12.0」
+    const distMatch = l.match(/^(芝|ダ|直)(\d+)\s+(\S+(?:\s+\S+)?)\s+(良|稍|重|不)\s+(\S+)$/);
+    if (distMatch && !race.distance) {
+      // 直は直線
+      if (distMatch[1] === '直') {
+        race.surface = '芝';
+        race.courseDirection = '直線';
+      } else {
+        race.surface = distMatch[1];
+        // コース部分: 「右B」「右 外A」「左C」「直線B」など
+        const cd = distMatch[3];
+        const cdParts = cd.split(/\s+/);
+        const first = cdParts[0]; // 右/左
+        if (first === '直線') {
+          race.courseDirection = '直線';
+          // 直線の場合のletter
+          const last = cdParts[cdParts.length - 1];
+          if (/^[A-D]$/.test(last)) race.courseLetter = last;
+        } else {
+          // 「右B」のように連結している場合と、「右 外A」のように分かれる場合
+          const m1 = first.match(/^(右|左)([A-D])?$/);
+          if (m1) {
+            race.courseDirection = m1[1];
+            if (m1[2]) race.courseLetter = m1[2];
+          } else {
+            race.courseDirection = first;
+          }
+          if (cdParts.includes('外')) race.courseSubtype = '外';
+          else if (cdParts.includes('内')) race.courseSubtype = '内';
+          // 末尾のA-D
+          const last = cdParts[cdParts.length - 1];
+          if (/^[A-D]$/.test(last)) race.courseLetter = last;
+          // 「外A」のような結合パターン
+          for (const p of cdParts) {
+            const m2 = p.match(/^(外|内)([A-D])?$/);
+            if (m2) {
+              race.courseSubtype = m2[1];
+              if (m2[2]) race.courseLetter = m2[2];
+            }
+          }
+        }
+      }
+      race.distance = parseInt(distMatch[2]);
+      race.trackCondition = distMatch[4];
+      race.time = distMatch[5];
+    }
+    
+    // 騎手・斤量・馬体重・増減: 「亀田温心 57.0 512kg (+18)」（B付きあり）
+    const jbwMatch = l.match(/^([一-龠ァ-ヴ]{2,4}|[A-Z]\.[一-龠ァ-ヴ]{2,5}|ディー|ﾙﾒｰﾙ|バデル|ルメール)\s+(\d{2}\.\d)\s+(\d+)kg\s*\(([+-]?\d+)\)\s*(B)?$/);
+    if (jbwMatch && !race.jockey) {
+      race.jockey = jbwMatch[1];
+      race.burden = parseFloat(jbwMatch[2]);
+      race.bodyWeight = parseInt(jbwMatch[3]);
+      race.bodyWeightDiff = parseInt(jbwMatch[4]);
+      if (jbwMatch[5] === 'B') race.blinker = true;
+    }
+    
+    // 前半3Fとコーナー通過順:
+    // ケース1: 「前」 → 次行: 「34.7 - - 12 12」（1行に全て）
+    // ケース2: 「前」 → 「34.7 -」 → 「出」 → 「 - 12 12」（複数行に分散）
+    if (l === '前') {
+      // 「後」が出てくるまでの全行を集める（最大10行）
+      let combined = '';
+      for (let j = i + 1; j < Math.min(rb.length, i + 10); j++) {
+        if (rb[j] === '後') break;
+        combined += ' ' + rb[j];
+      }
+      combined = combined.trim();
+      
+      // 先頭が「数字.数字」または「＊＊」または「----」
+      const m = combined.match(/^(\d+\.\d+|\＊\＊|----)\s+(.*)$/s);
+      if (m) {
+        if (/^\d+\.\d+$/.test(m[1])) {
+          race.firstHalf3F = parseFloat(m[1]);
+        }
+        const positions = parseCornerPositions(m[2].trim());
+        if (positions) race.cornerPositions = positions;
+      }
+    }
+    
+    // 後半3F + ペース + 1着馬 + 着差 + コメント
+    // 「後」 → 次行: 「34.0」 → 次行: 「M ジョーメッドヴィン (0.3) 後方伸も」
+    if (l === '後') {
+      let j = i + 1;
+      while (j < rb.length && rb[j] === '') j++;
+      if (j < rb.length && /^\d+\.\d+$/.test(rb[j])) {
+        race.last3F = parseFloat(rb[j]);
+      }
+      // 次の非空行を取得：「M ジョーメッドヴィン (0.3) 後方伸も」など
+      let k = j + 1;
+      while (k < rb.length && rb[k] === '') k++;
+      if (k < rb.length) {
+        const combined = rb[k];
+        // パターン: 「M ジョーメッドヴィン (0.3) 後方伸も」
+        // パターン: 「M (サブマリーナ) (-0.1) 中位伸る」
+        // パターン: 「M (カンシン) (-0.1) ＊＊＊＊」
+        const m1 = combined.match(/^([SMH])\s+\(([ァ-ヴー一-龠Ａ-Ｚ・]+)\)\s+\(([+-]?\d+\.\d+)\)\s*(.*)$/);
+        const m2 = combined.match(/^([SMH])\s+([ァ-ヴー一-龠Ａ-Ｚ・]+)\s+\(([+-]?\d+\.\d+)\)\s*(.*)$/);
+        if (m1) {
+          race.pace = m1[1];
+          race.firstPlaceHorse = m1[2];
+          race.isWinner = true;
+          race.margin = parseFloat(m1[3]);
+          race.comment = m1[4] && m1[4] !== '＊＊＊＊' ? m1[4].trim() : null;
+        } else if (m2) {
+          race.pace = m2[1];
+          race.firstPlaceHorse = m2[2];
+          race.isWinner = false;
+          race.margin = parseFloat(m2[3]);
+          race.comment = m2[4] && m2[4] !== '＊＊＊＊' ? m2[4].trim() : null;
+        } else {
+          // ペースだけある場合（S/M/Hのみ）
+          const paceOnly = combined.match(/^([SMH])$/);
+          if (paceOnly) {
+            race.pace = paceOnly[1];
+          }
+        }
+      }
+    }
+    
+    // 1着馬名 + 着差 + コメント: 「ジョーメッドヴィン (0.3) 後方伸も」
+    // または: 「(サブマリーナ) (-0.1) 中位伸る」自分が1着
+    // または: 「ジャスティンスカイ (1.0) ＊＊＊＊」
+    if (race.pace && !race.firstPlaceHorse) {
+      // 「(馬名) (着差) コメント」または「馬名 (着差) コメント」
+      const winnerInline = l.match(/^\(([ァ-ヴー一-龠Ａ-Ｚ・]+)\)\s+\(([+-]?\d+\.\d+)\)\s*(.*)$/);
+      const otherInline = l.match(/^([ァ-ヴー一-龠Ａ-Ｚ・]+)\s+\(([+-]?\d+\.\d+)\)\s*(.*)$/);
+      if (winnerInline) {
+        race.firstPlaceHorse = winnerInline[1];
+        race.isWinner = true;
+        race.margin = parseFloat(winnerInline[2]);
+        race.comment = winnerInline[3] && winnerInline[3] !== '＊＊＊＊' ? winnerInline[3].trim() : null;
+      } else if (otherInline) {
+        race.firstPlaceHorse = otherInline[1];
+        race.isWinner = false;
+        race.margin = parseFloat(otherInline[2]);
+        race.comment = otherInline[3] && otherInline[3] !== '＊＊＊＊' ? otherInline[3].trim() : null;
+      }
+    }
+  }
+  
+  return race;
+}
+
+// ===========================================================
+// 4. 共通ヘルパー（PC/SP両方で使う）
+// ===========================================================
+
+// ---- コーナー通過順を1〜4要素で受け取って4要素に正規化 ----
+function parseCornerPositions(text) {
+  // 「12 12」「- - 12 12」「2 2 4 16」「16」など
+  // または「16\n出\n - 16 16 16」のような出遅れマーカー混入もあり
+  // → 「-」と数字だけ抜き出す
+  const cleaned = text.replace(/[出鈍ア躓接不]/g, '').trim();
+  const parts = cleaned.split(/\s+/).filter(p => p === '-' || /^\d+$/.test(p));
+  if (parts.length === 0) return null;
+  
+  // 後ろ4要素を採用（最大4個）
+  const last4 = parts.slice(-4);
+  const positions = [null, null, null, null];
+  for (let p = 0; p < last4.length; p++) {
+    const idx = 4 - last4.length + p;
+    positions[idx] = last4[p] === '-' ? null : parseInt(last4[p]);
+  }
+  return positions;
+}
+
+// ---- 馬の基本情報を抽出（PC/SP共通） ----
+// blockの一部の行を1行ずつスキャンして、horseオブジェクトに値を埋めていく
+// 既に値があるフィールドは上書きしない（最初に見つかった値を採用）
+function extractHorseBasicInfo(block, horse, scanStartIdx) {
+  for (let i = scanStartIdx; i < block.length; i++) {
+    const l = block[i];
+    
+    // 厩舎: 「栗東・尾関」「美浦・田中剛」（末尾スペース可能性）
+    if (!horse.trainer) {
+      const m = l.match(/^(栗東|美浦)・(.+?)\s*$/);
+      if (m) horse.trainer = { area: m[1], name: m[2].trim() };
+    }
+    
+    // 脚質ヒント: 「逃中6週」「先中3週」「差中10週」「追中3週」「逃連闘」など
+    if (!horse.runStyleHint) {
+      const m = l.match(/^(逃|先|差|追)(連闘|中(\d+)週)$/);
+      if (m) {
+        horse.runStyleHint = m[1];
+        horse.weeksFromLast = m[2] === '連闘' ? 1 : parseInt(m[3]);
+      }
+    }
+    
+    // 馬体重と増減: 「474kg (-6)」「530kg (+12)」「466kg (0)」
+    if (!horse.bodyWeight) {
+      const m = l.match(/^(\d+)kg\s*\(([+-]?\d+)\)$/);
+      if (m) {
+        horse.bodyWeight = parseInt(m[1]);
+        horse.bodyWeightDiff = parseInt(m[2]);
+      }
+    }
+    
+    // オッズと人気: 「20.4 (9人気)」「4.2 (2人気)」
+    if (!horse.odds) {
+      const m = l.match(/^(\d+(?:\.\d+)?)\s*\((\d+)人気\)$/);
+      if (m) {
+        horse.odds = parseFloat(m[1]);
+        horse.popularity = parseInt(m[2]);
+      }
+    }
+    
+    // 性齢と毛色: 「牡4 鹿」「セ7 栗」「牝5 黒鹿」
+    if (!horse.sexAge) {
+      const m = l.match(/^(牡|牝|セ)(\d+)\s+(鹿|黒鹿|栗|青鹿|青|芦|白)$/);
+      if (m) {
+        horse.sexAge = m[1] + m[2];
+        horse.coat = m[3];
+      }
+    }
+    
+    // 騎手: 「替丹内」「岩田康」「替西村淳」「○○」(未発表)
+    // 性齢の後に出てくるパターンなので、性齢取得済みのときだけ
+    if (!horse.jockey && horse.sexAge) {
+      if (l === '○○') {
+        horse.jockey = '未発表';
+        horse.jockeyChange = false;
+      } else {
+        const m = l.match(/^(替)?([一-龠ァ-ヴ]{2,4})$/);
+        if (m) {
+          horse.jockey = m[2];
+          horse.jockeyChange = !!m[1];
+        }
+      }
+    }
+    
+    // 斤量: 「57.0」「58.0」(単独行)
+    // 騎手の後に出てくるパターン
+    if (!horse.burden && horse.jockey) {
+      const m = l.match(/^(\d{2}\.\d)$/);
+      if (m) horse.burden = parseFloat(m[1]);
+    }
+  }
+}
+
+// ---- 空の馬オブジェクトを生成（PC/SP共通） ----
+function createEmptyHorse() {
+  return {
+    num: null,
+    name: null,
+    sireName: null,
+    damName: null,
+    damSireName: null,
+    trainer: null,
+    runStyleHint: null,
+    weeksFromLast: null,
+    bodyWeight: null,
+    bodyWeightDiff: null,
+    odds: null,
+    popularity: null,
+    sexAge: null,
+    coat: null,
+    jockey: null,
+    jockeyChange: false,
+    burden: null,
+    pastRaces: []
+  };
+}
+
+// ===========================================================
+// 3. パーサー（SP版）
+// ===========================================================
+
+// ---- レースヘッダーのパース ----
+function parseRaceHeader(lines) {
+  const race = {
+    raceName: null,
+    grade: null,
+    startTime: null,
+    distance: null,
+    surface: null,
+    direction: null,
+    courseType: null,
+    courseLetter: null,
+    headCount: null,
+    weather: null,
+    trackCondition: null,
+    date: null,
+    venue: null,
+    raceNum: null,
+    raceId: null,
+  };
+  
+  // 馬データの開始位置を見つけて、それ以降は無視
+  // 「のデータベース」行の存在で判定（馬番有無に関わらず）
+  let horseStartIdx = lines.length;
+  for (let i = 0; i < lines.length; i++) {
+    if (/のデータベース$/.test(lines[i])) {
+      if (i > 0 && /^\d{1,2}$/.test(lines[i-1])) {
+        horseStartIdx = i - 1;
+      } else {
+        horseStartIdx = i;
+      }
+      break;
+    }
+  }
+  
+  const headerLines = lines.slice(0, horseStartIdx);
+  
+  // 発走情報の行を見つける（基準点）
+  let startInfoIdx = -1;
+  for (let i = 0; i < headerLines.length; i++) {
+    const l = headerLines[i];
+    const startMatch = l.match(/^(\d{1,2}:\d{2})\s+(芝|ダ)(\d+)m\(([^)]+)\)\s+(\d+)頭\s*(\S+)?\s*(\S+)?/);
+    if (startMatch) {
+      startInfoIdx = i;
+      race.startTime = startMatch[1];
+      race.surface = startMatch[2];
+      race.distance = parseInt(startMatch[3]);
+      const courseInfo = startMatch[4];
+      race.headCount = parseInt(startMatch[5]);
+      race.weather = startMatch[6] || null;
+      race.trackCondition = startMatch[7] || null;
+      
+      const ci = courseInfo.split(/\s+/);
+      race.direction = ci[0];
+      const lastChar = ci[ci.length - 1];
+      if (/^[A-D]$/.test(lastChar)) race.courseLetter = lastChar;
+      if (ci.includes('外')) race.courseType = '外';
+      else if (ci.includes('内')) race.courseType = '内';
+      break;
+    }
+  }
+  
+  // 発走情報行から上に遡って：レース名 → グレード → R番号 を順に拾う
+  if (startInfoIdx > 0) {
+    let foundRaceName = false;
+    let foundGrade = false;
+    
+    for (let i = startInfoIdx - 1; i >= 0; i--) {
+      const l = headerLines[i];
+      if (!l) continue;
+      
+      // R番号（グレードの後にある最初のR番号を採用）
+      if (foundGrade && !race.raceNum) {
+        const rMatch = l.match(/^(\d{1,2})R$/);
+        if (rMatch) {
+          race.raceNum = parseInt(rMatch[1]);
+          break;
+        }
+        // グレード後にR番号以外の行が出たら、そこは戻り過ぎなので継続
+        continue;
+      }
+      
+      // グレード
+      if (foundRaceName && !foundGrade) {
+        if (/^(G[I1-3]+|GⅠ|GⅡ|GⅢ|L|OP)$/.test(l)) {
+          race.grade = l;
+          foundGrade = true;
+          continue;
+        }
+        // グレード行が見つからなくても続行（OPなしレースもある）
+        // R番号を直接探す
+        const rMatch = l.match(/^(\d{1,2})R$/);
+        if (rMatch) {
+          race.raceNum = parseInt(rMatch[1]);
+          break;
+        }
+        continue;
+      }
+      
+      // レース名（最初の「適切な」行）
+      if (!foundRaceName) {
+        // 「天皇賞(春)」のような括弧入りも許容
+        // 除外: グレード/R番号/時刻/タブ文字
+        if (l.length >= 2 && l.length <= 30 &&
+            !/^(G[I1-3]+|GⅠ|GⅡ|GⅢ|L|OP)$/.test(l) &&
+            !/^\d{1,2}R$/.test(l) &&
+            !/^\d+:\d+/.test(l) &&
+            /[ァ-ヴー一-龠]/.test(l)) {
+          race.raceName = l;
+          foundRaceName = true;
+          continue;
+        }
+      }
+    }
+  }
+  
+  // 開催場の取得：日付パターン「5/3(日)」の直後の行
+  for (let i = 0; i < headerLines.length; i++) {
+    const l = headerLines[i];
+    if (/^\d{1,2}\/\d{1,2}\([日月火水木金土]\)$/.test(l)) {
+      race.dateText = l;
+      // 次の非空行が開催場
+      for (let j = i + 1; j < headerLines.length; j++) {
+        const next = headerLines[j];
+        if (next && /^(京都|東京|中山|阪神|中京|小倉|福島|新潟|札幌|函館)$/.test(next)) {
+          race.venue = next;
+          break;
+        }
+      }
+      break;
+    }
+  }
+  
+  // クラス検出（オープン特別/未勝利/新馬/〇勝クラス）
+  // SP版: ヘッダーや本文に「４歳以上 オープン」「３歳 未勝利」のような行がある
+  // グレードがG1-G3/Lの場合は既に取得済みなので上書きしない
+  if (!race.grade || race.grade === 'OP') {
+    for (const l of headerLines) {
+      const cls = detectClassFromHeader(l);
+      if (cls.grade) {
+        if (!race.grade) race.grade = cls.grade;
+        race.className = cls.className;
+        break;
+      }
+    }
+  }
+  
+  // レース名がまだ取れていない場合（未勝利・新馬戦など固有名なし）
+  if (!race.raceName) {
+    for (const l of headerLines) {
+      const pseudoName = generatePseudoRaceName(l);
+      if (pseudoName) {
+        race.raceName = pseudoName;
+        break;
+      }
+    }
+  }
+  
+  return race;
+}
+
+// ---- 各馬のパース ----
+function parseHorses(lines) {
+  // 各馬の開始位置を検出
+  // パターンA: 馬番(数字単独行) → "○○のデータベース"（印なし、または「--」「◯」「▲」「△」「消」「◎」「☆」「✕」が間に入る）
+  // パターンB: 馬番なし → "○○のデータベース" 単独（馬番未発表）
+  // 印として扱う記号:「--」「◯」「○」「◎」「▲」「△」「☆」「✕」「×」「消」「☓」「注」
+  const MARK_RE = /^(--|消|注|◎|◯|○|▲|△|☆|✕|×|☓)$/;
+  
+  const horseStarts = [];
+  for (let i = 0; i < lines.length; i++) {
+    if (/のデータベース$/.test(lines[i])) {
+      // ケース1: 直前が馬番（数字単独）
+      if (i > 0 && /^\d{1,2}$/.test(lines[i-1])) {
+        horseStarts.push({ idx: i - 1, hasNum: true });
+        continue;
+      }
+      // ケース2: 直前が印で、その上が馬番（数字単独）
+      if (i > 1 && MARK_RE.test(lines[i-1]) && /^\d{1,2}$/.test(lines[i-2])) {
+        horseStarts.push({ idx: i - 2, hasNum: true, hasMark: true });
+        continue;
+      }
+      // ケース3: 馬番なし（直前が印、または何もない）
+      if (i > 0 && MARK_RE.test(lines[i-1])) {
+        horseStarts.push({ idx: i - 1, hasNum: false, hasMark: true });
+        continue;
+      }
+      horseStarts.push({ idx: i, hasNum: false });
+    }
+  }
+  
+  const horses = [];
+  for (let h = 0; h < horseStarts.length; h++) {
+    const cur = horseStarts[h];
+    const next = horseStarts[h+1];
+    const endIdx = next ? next.idx : lines.length;
+    const block = lines.slice(cur.idx, endIdx);
+    horses.push(parseHorseBlock(block, cur));
+  }
+  
+  return horses;
+}
+
+// ---- 1頭分のブロックをパース ----
+function parseHorseBlock(block, info) {
+  const horse = createEmptyHorse();
+  // SP版独自フィールド
+  horse.owner = null;
+  horse.breeder = null;
+  
+  // 「のデータベース」のオフセットを決める
+  // hasNum=true, hasMark=false: [0]=馬番, [1]=馬名のデータベース
+  // hasNum=true, hasMark=true:  [0]=馬番, [1]=印, [2]=馬名のデータベース
+  // hasNum=false, hasMark=true: [0]=印, [1]=馬名のデータベース
+  // hasNum=false, hasMark=false: [0]=馬名のデータベース
+  let dataIdx;
+  if (info.hasNum) {
+    horse.num = parseInt(block[0]);
+    dataIdx = info.hasMark ? 2 : 1;
+  } else {
+    horse.num = null;
+    dataIdx = info.hasMark ? 1 : 0;
+  }
+  
+  // データベース行から馬名を取得
+  if (block[dataIdx] && block[dataIdx].endsWith('のデータベース')) {
+    horse.name = block[dataIdx].replace('のデータベース', '');
+  }
+  
+  // 父→馬名再掲→母→(母父) の順
+  if (block[dataIdx + 1]) horse.sireName = block[dataIdx + 1];
+  if (block[dataIdx + 3]) horse.damName = block[dataIdx + 3];
+  if (block[dataIdx + 4] && block[dataIdx + 4].startsWith('(') && block[dataIdx + 4].endsWith(')')) {
+    horse.damSireName = block[dataIdx + 4].slice(1, -1);
+  }
+  
+  // 基本情報を抽出（共通ロジック）
+  extractHorseBasicInfo(block, horse, dataIdx + 5);
+  
+  // 前走データのパース
+  horse.pastRaces = parsePastRaces(block);
+  
+  return horse;
+}
+
+// ---- 前走データのパース ----
+function parsePastRaces(block) {
+  // 行頭が「MM/DD」のパターンで前走の開始を検出
+  const raceStarts = [];
+  for (let i = 0; i < block.length; i++) {
+    // 「03/08  阪神 11R」みたいな行
+    if (/^\d{2}\/\d{2}\s+\S+\s+\d+R$/.test(block[i])) {
+      raceStarts.push(i);
+    }
+  }
+  
+  const races = [];
+  for (let r = 0; r < raceStarts.length; r++) {
+    const start = raceStarts[r];
+    const end = raceStarts[r+1] || block.length;
+    const raceBlock = block.slice(start, end);
+    
+    // 集計行が始まったら前走終わり (「全場芝」「京都芝1600m」など)
+    let actualEnd = raceBlock.length;
+    for (let i = 0; i < raceBlock.length; i++) {
+      if (/^(全場芝|全場ダ|京都|東京|中山|阪神|中京|新潟|札幌|函館|福島|小倉|重不芝|重不ダ)/.test(raceBlock[i])) {
+        // ただし日付直後の場名と区別する必要あり
+        if (i > 5) { // 日付直後ではなく、ある程度進んだ後の場合
+          actualEnd = i;
+          break;
+        }
+      }
+    }
+    
+    const raceData = parseSinglePastRace(raceBlock.slice(0, actualEnd));
+    if (raceData) races.push(raceData);
+  }
+  
+  return races;
+}
+
+// ---- 1走分のパース ----
+function parseSinglePastRace(rb) {
+  const race = {
+    date: null,
+    venue: null,
+    raceNum: null,
+    raceName: null,
+    grade: null,
+    finishOrder: null,
+    headCount: null,
+    horseNum: null,
+    popularity: null,
+    distance: null,
+    surface: null,
+    courseDirection: null,
+    courseLetter: null,
+    trackCondition: null,
+    time: null,
+    jockey: null,
+    burden: null,
+    bodyWeight: null,
+    bodyWeightDiff: null,
+    firstHalf3F: null,
+    cornerPositions: null, // [c1, c2, c3, c4]
+    last3F: null,
+    pace: null, // S/M/H
+    firstPlaceHorse: null,
+    isWinner: false,
+    margin: null,
+    comment: null,
+    blinker: false,
+  };
+  
+  // 1行目: 「03/08  阪神 11R」
+  const headMatch = rb[0].match(/^(\d{2})\/(\d{2})\s+(\S+)\s+(\d+)R$/);
+  if (headMatch) {
+    race.dateMmDd = `${headMatch[1]}/${headMatch[2]}`;
+    race.venue = headMatch[3];
+    race.raceNum = parseInt(headMatch[4]);
+  }
+  
+  // 行構造の解析:
+  // [0] 日付・場・R
+  // [1] グレード or クラス (L/G1/G2/G3/OP/3勝/Jpn1)
+  // [2] 「荀」(条件記号) ※スキップ
+  // [3] レース名
+  // [4] 国際 (省略可)
+  // [5] 条件 (別定/定量/ハンデ/馬齢)
+  // [6〜] 着順、頭数、馬番、人気、距離、コース、馬場、タイム、騎手、斤量、馬体重、増減
+  // 「前」の後に前半3F、コーナー通過、「後」「上り3F」「S/M/H」「1着馬名」「(着差)」「コメント」
+  
+  // インデックスベースで構造的に取る
+  // グレード/クラス
+  if (rb[1] && /^(G\d+|GⅠ|GⅡ|GⅢ|L|OP|Jpn\d+|\d勝)$/.test(rb[1])) {
+    race.grade = rb[1];
+  }
+  
+  // レース名: 「荀」の次の行
+  for (let i = 1; i < Math.min(5, rb.length); i++) {
+    if (rb[i] === '荀' && rb[i+1]) {
+      race.raceName = rb[i+1];
+      break;
+    }
+  }
+  
+  // フラグ: 着差を取り終わったかどうか
+  let marginFound = false;
+  let bodyWeightDiffFound = false;
+  
+  for (let i = 1; i < rb.length; i++) {
+    const l = rb[i];
+    
+    // 着順 (1〜18の数字単独行で、頭数の前)
+    if (race.finishOrder === null && /^\d{1,2}$/.test(l)) {
+      const next = rb[i+1] || '';
+      if (/^\d+頭$/.test(next)) {
+        race.finishOrder = parseInt(l);
+      }
+    }
+    
+    // 頭数: 「13頭」
+    const hcMatch = l.match(/^(\d+)頭$/);
+    if (hcMatch && !race.headCount) race.headCount = parseInt(hcMatch[1]);
+    
+    // 馬番: 「2番」
+    const hnMatch = l.match(/^(\d+)番$/);
+    if (hnMatch && !race.horseNum) race.horseNum = parseInt(hnMatch[1]);
+    
+    // 人気: 「7人気」
+    const popMatch = l.match(/^(\d+)人気$/);
+    if (popMatch && !race.popularity) race.popularity = parseInt(popMatch[1]);
+    
+    // 距離・コース種別: 「芝1800」「ダ1600」
+    const distMatch = l.match(/^(芝|ダ)(\d+)$/);
+    if (distMatch && !race.distance) {
+      race.surface = distMatch[1];
+      race.distance = parseInt(distMatch[2]);
+    }
+    
+    // コース方向: 「右 外A」「左C」「右」「左」「左 外A」
+    const courseMatch = l.match(/^(右|左)(?:\s+(外|内))?([A-D])?$/);
+    if (courseMatch && !race.courseDirection) {
+      race.courseDirection = courseMatch[1];
+      if (courseMatch[2]) race.courseSubtype = courseMatch[2];
+      if (courseMatch[3]) race.courseLetter = courseMatch[3];
+    }
+    
+    // 馬場状態: 「良」「稍」「重」「不」(単独行)
+    if (!race.trackCondition && /^(良|稍|重|不)$/.test(l)) {
+      if (race.distance) race.trackCondition = l;
+    }
+    
+    // タイム: 「1:44.0」「2:25.9」
+    const timeMatch = l.match(/^(\d):(\d{2})\.(\d)$/);
+    if (timeMatch && !race.time) {
+      race.time = `${timeMatch[1]}:${timeMatch[2]}.${timeMatch[3]}`;
+    }
+    
+    // 騎手: 「岩田望来」「丹内祐次」「C.ルメール」など
+    const jMatch = l.match(/^([一-龠ァ-ヴ]{2,4}|[A-Z]\.[一-龠ァ-ヴ]{2,5})$/);
+    if (jMatch && !race.jockey && race.time) {
+      race.jockey = jMatch[1];
+    }
+    
+    // 斤量: 「58.0」「57.0」(騎手の後)
+    const bMatch = l.match(/^(\d{2}\.\d)$/);
+    if (bMatch && !race.burden && race.jockey) {
+      race.burden = parseFloat(bMatch[1]);
+    }
+    
+    // 馬体重: 「480kg」(増減と分離)
+    const bwSepMatch = l.match(/^(\d+)kg$/);
+    if (bwSepMatch && !race.bodyWeight && race.burden) {
+      race.bodyWeight = parseInt(bwSepMatch[1]);
+    }
+    const bwIncMatch = l.match(/^(\d+)kg\s*\(([+-]?\d+)\)$/);
+    if (bwIncMatch && !race.bodyWeight) {
+      race.bodyWeight = parseInt(bwIncMatch[1]);
+      race.bodyWeightDiff = parseInt(bwIncMatch[2]);
+      bodyWeightDiffFound = true;
+    }
+    
+    // 増減 (体重とは別行のケース): 「(-8)」「(+12)」「(0)」
+    // 整数のみの場合は体重増減
+    const intDiffMatch = l.match(/^\(([+-]?\d+)\)$/);
+    if (intDiffMatch && race.bodyWeight && !bodyWeightDiffFound) {
+      race.bodyWeightDiff = parseInt(intDiffMatch[1]);
+      bodyWeightDiffFound = true;
+      continue; // 着差判定をスキップ
+    }
+    
+    // ブリンカー: 「B」 (単独行で馬体重周辺)
+    if (l === 'B' && race.bodyWeight) {
+      race.blinker = true;
+    }
+    
+    // 前半3F
+    if (l === '前') {
+      let j = i + 1;
+      while (j < rb.length && rb[j] === '') j++;
+      const ph3f = rb[j];
+      if (ph3f && /^\d+\.\d+$/.test(ph3f)) {
+        race.firstHalf3F = parseFloat(ph3f);
+      }
+    }
+    
+    // 後半3F + ペース
+    if (l === '後') {
+      let j = i + 1;
+      while (j < rb.length && rb[j] === '') j++;
+      const lh3f = rb[j];
+      if (lh3f && /^\d+\.\d+$/.test(lh3f)) {
+        race.last3F = parseFloat(lh3f);
+      }
+      let k = j + 1;
+      while (k < rb.length && rb[k] === '') k++;
+      if (k < rb.length && /^[SMH]$/.test(rb[k])) {
+        race.pace = rb[k];
+      }
+    }
+    
+    // コーナー通過順
+    if (!race.cornerPositions) {
+      const cornerMatch = l.match(/^([\d-]+(?:\s+[\d-]+){1,3})$/);
+      if (cornerMatch) {
+        const parts = l.split(/\s+/);
+        const positions = [null, null, null, null];
+        for (let p = 0; p < parts.length; p++) {
+          const idx = 4 - parts.length + p;
+          const val = parts[p];
+          positions[idx] = val === '-' ? null : parseInt(val);
+        }
+        race.cornerPositions = positions;
+      }
+    }
+    
+    // 1着馬名: カッコ付きなら自分が1着
+    const winnerParen = l.match(/^\(([ァ-ヴー一-龠Ａ-Ｚ・]+)\)$/);
+    if (winnerParen && !race.firstPlaceHorse) {
+      race.firstPlaceHorse = winnerParen[1];
+      race.isWinner = true;
+      continue;
+    }
+    // ペース判定後の馬名 = 他馬1着
+    if (!race.firstPlaceHorse && /^[ァ-ヴー一-龠]{3,15}$/.test(l) && race.pace) {
+      race.firstPlaceHorse = l;
+      race.isWinner = false;
+      continue;
+    }
+    
+    // 着差: 1着馬名が判明済み + 体重増減が確定済み で、小数点を含むカッコ
+    const marginMatch = l.match(/^\(([+-]?\d+\.\d+)\)$/);
+    if (marginMatch && race.firstPlaceHorse && !marginFound) {
+      race.margin = parseFloat(marginMatch[1]);
+      marginFound = true;
+    }
+  }
+  
+  // コメント: 最後の非空・非記号行 (「＊＊＊＊」を除く)
+  for (let i = rb.length - 1; i >= 0; i--) {
+    const l = rb[i];
+    if (l && l !== '＊＊＊＊' && !/^\(/.test(l) && !/^[\d:]/.test(l)
+        && l.length >= 2 && l.length <= 8
+        && /^[ァ-ヴー一-龠Ａ-Ｚａ-ｚＡ-Ｚ]+$/.test(l)) {
+      // 既知のレース名・馬名と被らないかチェック
+      if (l !== race.raceName && l !== race.firstPlaceHorse) {
+        race.comment = l;
+        break;
+      }
+    }
+  }
+  
+  return race;
+}
+
+// ===========================================================
+// 5. 分類ロジック（脚質・ペース・各種フラグ）
+// ===========================================================
+
+// ---- 脚質判定（4角通過順位ベース） ----
+function classifyRunStyle(horse) {
+  if (!horse.pastRaces || horse.pastRaces.length < 2) {
+    return { type: 'データ不足', detail: '前走・前々走のいずれかが不足' };
+  }
+  
+  const r1 = horse.pastRaces[0];
+  const r2 = horse.pastRaces[1];
+  const c1 = r1.cornerPositions ? r1.cornerPositions[3] : null;
+  const c2 = r2.cornerPositions ? r2.cornerPositions[3] : null;
+  
+  if (c1 === null || c2 === null) {
+    return { type: 'データ不足', detail: '4角通過順が取得できず' };
+  }
+  
+  const r1Lead = c1 === 1;
+  const r2Lead = c2 === 1;
+  const r1Front = c1 >= 1 && c1 <= 5;
+  const r2Front = c2 >= 1 && c2 <= 5;
+  
+  // 確実逃げ馬 (両方1番手)
+  if (r1Lead && r2Lead) return { type: '確実逃げ馬', detail: `4角通過: 前走=${c1} 前々走=${c2}` };
+  
+  // 可能性逃げ馬 (どちらか一方が1番手)
+  if (r1Lead || r2Lead) return { type: '可能性逃げ馬', detail: `4角通過: 前走=${c1} 前々走=${c2}` };
+  
+  // 確実先行馬 (両方5番手以内、上記に該当しない)
+  if (r1Front && r2Front) return { type: '確実先行馬', detail: `4角通過: 前走=${c1} 前々走=${c2}` };
+  
+  // 可能性先行馬 (どちらか一方が5番手以内)
+  if (r1Front || r2Front) return { type: '可能性先行馬', detail: `4角通過: 前走=${c1} 前々走=${c2}` };
+  
+  // 差し・追い込み馬
+  return { type: '差し・追い込み馬', detail: `4角通過: 前走=${c1} 前々走=${c2}` };
+}
+
+// ---- ペース判定 ----
+function classifyPace(horses) {
+  let surely = 0, maybe = 0;
+  for (const h of horses) {
+    const cls = classifyRunStyle(h);
+    if (cls.type === '確実逃げ馬') surely++;
+    if (cls.type === '可能性逃げ馬') maybe++;
+  }
+  
+  if (surely >= 2) return { result: 'ハイ確定', surely, maybe };
+  if (surely === 1 && maybe >= 2) return { result: 'ハイ寄り', surely, maybe };
+  if (surely === 1 && maybe <= 1) return { result: 'ミドル〜スロー', surely, maybe };
+  if (surely === 0 && maybe >= 2) return { result: 'ミドル', surely, maybe };
+  if (surely === 0 && maybe <= 1) return { result: 'スロー確定', surely, maybe };
+  return { result: '判定不能', surely, maybe };
+}
+
+// ---- 距離・コースフラグ ----
+function classifyDistance(horse, currentDistance) {
+  if (!horse.pastRaces || horse.pastRaces.length === 0) return null;
+  const r1 = horse.pastRaces[0];
+  if (!r1.distance || !currentDistance) return null;
+  
+  const diff = currentDistance - r1.distance;
+  if (diff > 0) return { type: '距離延長', diff: `+${diff}m`, color: '#ff9500' };
+  if (diff < 0) return { type: '距離短縮', diff: `${diff}m`, color: '#34c759' };
+  return { type: '距離同一', diff: '0m', color: '#86868b' };
+}
+
+function classifyCourseChange(horse, currentSurface) {
+  if (!horse.pastRaces || horse.pastRaces.length === 0) return false;
+  const r1 = horse.pastRaces[0];
+  if (!r1.surface || !currentSurface) return false;
+  return r1.surface !== currentSurface;
+}
+
+// 距離忙しい疑い: 前走で4角5番手以内 + 着順大幅後退 + 距離延長
+function classifyDistanceTooShort(horse, currentDistance) {
+  if (!horse.pastRaces || horse.pastRaces.length === 0) return false;
+  const r1 = horse.pastRaces[0];
+  if (!r1.distance || !r1.cornerPositions || !r1.finishOrder || !r1.headCount) return false;
+  
+  // 距離延長の場合のみ
+  if (currentDistance <= r1.distance) return false;
+  
+  // 前走で先行（4角5番手以内）
+  const c4 = r1.cornerPositions[3];
+  if (!c4 || c4 > 5) return false;
+  
+  // 直線で失速：頭数の半分より後ろ かつ 4角から3つ以上後退
+  const finishRatio = r1.finishOrder / r1.headCount;
+  const drop = r1.finishOrder - c4;
+  return finishRatio > 0.5 && drop >= 3;
+}
+
+// ---- 展開補正フラグ ----
+function classifyPaceAdjustment(horse) {
+  const adjustments = [];
+  
+  for (let i = 0; i < Math.min(2, horse.pastRaces.length); i++) {
+    const r = horse.pastRaces[i];
+    if (!r.pace || !r.cornerPositions || !r.finishOrder) continue;
+    
+    const c4 = r.cornerPositions[3];
+    if (!c4) continue;
+    
+    const wasFront = c4 <= 5;
+    const wasBack = c4 >= 6;
+    const goodRun = r.finishOrder <= 3;
+    
+    if (!goodRun) continue;
+    
+    if (r.pace === 'H' && wasFront) {
+      adjustments.push({ race: i === 0 ? '前走' : '前々走', type: '展開不利で好走', boost: '+', detail: `ハイで${c4}番手→${r.finishOrder}着` });
+    } else if (r.pace === 'S' && wasBack) {
+      adjustments.push({ race: i === 0 ? '前走' : '前々走', type: '展開不利で好走', boost: '+', detail: `スローで${c4}番手→${r.finishOrder}着` });
+    } else if (r.pace === 'S' && wasFront) {
+      adjustments.push({ race: i === 0 ? '前走' : '前々走', type: '展開有利で好走', boost: '-', detail: `スローで${c4}番手→${r.finishOrder}着` });
+    } else if (r.pace === 'H' && wasBack) {
+      adjustments.push({ race: i === 0 ? '前走' : '前々走', type: '展開有利で好走', boost: '-', detail: `ハイで${c4}番手→${r.finishOrder}着` });
+    }
+  }
+  
+  return adjustments;
+}
+
+// ---- トラックバイアス不一致 ----
+function classifyBiasMismatch(horse, bias) {
+  if (!bias || bias === 'flat') return false;
+  
+  const style = horse.runStyle.type;
+  const isFront = ['確実逃げ馬','可能性逃げ馬','確実先行馬','可能性先行馬'].includes(style);
+  const isBack = style === '差し・追い込み馬';
+  
+  if (bias === 'inner_front' && isBack) return true;  // 内前有利だが差し
+  if (bias === 'outer_back' && isFront) return true;  // 外差し有利だが先行
+  return false;
+}
+
+// ---- 全フラグの計算 ----
+function computeAllFlags(horses, race, bias) {
+  return horses.map(h => {
+    const distance = classifyDistance(h, race.distance);
+    const courseChange = classifyCourseChange(h, race.surface);
+    const tooShort = classifyDistanceTooShort(h, race.distance);
+    const paceAdj = classifyPaceAdjustment(h);
+    const biasMismatch = classifyBiasMismatch(h, bias);
+    
+    // 注意フラグの集計
+    const cautions = [];
+    if (tooShort) cautions.push('距離忙しい疑い');
+    if (courseChange) cautions.push('コース替わり');
+    if (biasMismatch) cautions.push('バイアス不一致');
+    
+    return {
+      ...h,
+      flags: {
+        distance, courseChange, tooShort, paceAdj, biasMismatch,
+        cautions
+      }
+    };
+  });
+}
+
+// ===========================================================
+// 6. CSV関連（パーサー・馬名正規化）
+// ===========================================================
+
+// ---- 馬名正規化（CSV突合用） ----
+function normalizeName(name) {
+  if (!name) return '';
+  return name
+    .replace(/[\u3000\s]/g, '')   // 全角・半角スペース除去
+    .normalize('NFKC')              // 半角→全角統一
+    .toUpperCase();
+}
+
+// ---- CSVパーサー ----
+function parseCSV(text) {
+  // BOM除去
+  text = text.replace(/^\ufeff/, '');
+  const lines = text.split(/\r?\n/).filter(l => l.length > 0);
+  if (lines.length === 0) return [];
+  
+  const rows = lines.map(line => {
+    const result = [];
+    let current = '';
+    let inQuotes = false;
+    for (let i = 0; i < line.length; i++) {
+      const c = line[i];
+      if (c === '"' && line[i+1] === '"' && inQuotes) {
+        current += '"';
+        i++;
+      } else if (c === '"') {
+        inQuotes = !inQuotes;
+      } else if (c === ',' && !inQuotes) {
+        result.push(current);
+        current = '';
+      } else {
+        current += c;
+      }
+    }
+    result.push(current);
+    return result;
+  });
+  
+  const headers = rows[0];
+  return rows.slice(1).map(row => {
+    const obj = {};
+    headers.forEach((h, i) => { obj[h] = row[i] || ''; });
+    return obj;
+  });
+}
+
+// ===========================================================
+// 7. IndexedDB（過去回顧データの永続化）
+// ===========================================================
+const DB_NAME = 'keiba_review_db';
+const DB_VERSION = 1;
+const STORE_RACES = 'races';
+const STORE_HORSE_REVIEWS = 'horseReviews';
+
+function openDB() {
+  return new Promise((resolve, reject) => {
+    const req = indexedDB.open(DB_NAME, DB_VERSION);
+    req.onupgradeneeded = (e) => {
+      const db = e.target.result;
+      if (!db.objectStoreNames.contains(STORE_RACES)) {
+        db.createObjectStore(STORE_RACES, { keyPath: 'レースID' });
+      }
+      if (!db.objectStoreNames.contains(STORE_HORSE_REVIEWS)) {
+        const store = db.createObjectStore(STORE_HORSE_REVIEWS, { autoIncrement: true });
+        store.createIndex('horseName', 'normalizedName', { unique: false });
+        store.createIndex('raceId', 'レースID', { unique: false });
+      }
+    };
+    req.onsuccess = () => resolve(req.result);
+    req.onerror = () => reject(req.error);
+  });
+}
+
+async function saveRaceToDB(raceData) {
+  const db = await openDB();
+  return new Promise((resolve, reject) => {
+    const tx = db.transaction([STORE_RACES], 'readwrite');
+    tx.objectStore(STORE_RACES).put(raceData);
+    tx.oncomplete = () => resolve();
+    tx.onerror = () => reject(tx.error);
+  });
+}
+
+async function saveHorseReviewToDB(reviewData) {
+  const db = await openDB();
+  return new Promise((resolve, reject) => {
+    const tx = db.transaction([STORE_HORSE_REVIEWS], 'readwrite');
+    const store = tx.objectStore(STORE_HORSE_REVIEWS);
+    
+    // 既存の同じレースID×馬名の組合せを上書きするため、まず削除
+    const idx = store.index('raceId');
+    const range = IDBKeyRange.only(reviewData['レースID']);
+    const req = idx.openCursor(range);
+    req.onsuccess = (e) => {
+      const cursor = e.target.result;
+      if (cursor) {
+        if (cursor.value.normalizedName === reviewData.normalizedName) {
+          cursor.delete();
+        }
+        cursor.continue();
+      } else {
+        store.add(reviewData);
+      }
+    };
+    tx.oncomplete = () => resolve();
+    tx.onerror = () => reject(tx.error);
+  });
+}
+
+async function getReviewsByHorseName(horseName) {
+  const db = await openDB();
+  const normalized = normalizeName(horseName);
+  return new Promise((resolve, reject) => {
+    const tx = db.transaction([STORE_HORSE_REVIEWS, STORE_RACES], 'readonly');
+    const idx = tx.objectStore(STORE_HORSE_REVIEWS).index('horseName');
+    const reviews = [];
+    const req = idx.openCursor(IDBKeyRange.only(normalized));
+    req.onsuccess = async (e) => {
+      const cursor = e.target.result;
+      if (cursor) {
+        reviews.push(cursor.value);
+        cursor.continue();
+      } else {
+        // 各レビューにレース情報を結合
+        const raceStore = tx.objectStore(STORE_RACES);
+        const enriched = await Promise.all(reviews.map(r => new Promise(res => {
+          const rreq = raceStore.get(r['レースID']);
+          rreq.onsuccess = () => res({ ...r, race: rreq.result });
+          rreq.onerror = () => res({ ...r, race: null });
+        })));
+        // 日付の新しい順で並び替え（レースIDの先頭8桁=YYYYMMDD で降順）
+        enriched.sort((a, b) => {
+          const ka = (a['レースID'] || '').slice(0, 8);
+          const kb = (b['レースID'] || '').slice(0, 8);
+          return kb.localeCompare(ka);
+        });
+        resolve(enriched);
+      }
+    };
+    req.onerror = () => reject(req.error);
+  });
+}
+
+async function getDBStats() {
+  const db = await openDB();
+  return new Promise((resolve) => {
+    const tx = db.transaction([STORE_RACES, STORE_HORSE_REVIEWS], 'readonly');
+    const raceCountReq = tx.objectStore(STORE_RACES).count();
+    const reviewCountReq = tx.objectStore(STORE_HORSE_REVIEWS).count();
+    tx.oncomplete = () => {
+      resolve({ races: raceCountReq.result, reviews: reviewCountReq.result });
+    };
+  });
+}
+
+async function clearDB() {
+  const db = await openDB();
+  return new Promise((resolve) => {
+    const tx = db.transaction([STORE_RACES, STORE_HORSE_REVIEWS], 'readwrite');
+    tx.objectStore(STORE_RACES).clear();
+    tx.objectStore(STORE_HORSE_REVIEWS).clear();
+    tx.oncomplete = () => resolve();
+  });
+}
+
+// ---- CSVインポート ----
+async function importCSV(file, type) {
+  const text = await file.text();
+  const rows = parseCSV(text);
+  
+  let imported = 0;
+  for (const row of rows) {
+    if (!row['レースID']) continue;
+    
+    if (type === 'race') {
+      await saveRaceToDB(row);
+      imported++;
+    } else if (type === 'horses') {
+      const horseName = row['馬名'];
+      if (!horseName) continue;
+      await saveHorseReviewToDB({
+        ...row,
+        normalizedName: normalizeName(horseName)
+      });
+      imported++;
+    }
+  }
+  return imported;
+}
+
+async function handleCSVUpload(input, type) {
+  if (!input.files || input.files.length === 0) return;
+  
+  try {
+    let total = 0;
+    for (const file of input.files) {
+      total += await importCSV(file, type);
+    }
+    const stats = await getDBStats();
+    alert(`✓ ${total}件インポートしました\n\n現在のDB:\nレース ${stats.races}件 / 馬記録 ${stats.reviews}件`);
+    input.value = ''; // リセット
+    
+    // 過去回顧キャッシュをクリアして再描画
+    pastReviewsCache = {};
+    render();
+  } catch (e) {
+    alert('インポート失敗: ' + e.message);
+  }
+}
+
+async function handleClearDB() {
+  if (!confirm('全ての過去回顧データを削除します。よろしいですか？')) return;
+  await clearDB();
+  pastReviewsCache = {};
+  alert('削除しました');
+  render();
+}
+
+// ---- 過去回顧の取得（キャッシュ付き） ----
+let pastReviewsCache = {};  // key: 馬名, value: 過去回顧配列
+
+async function loadPastReviewsForCurrentRace() {
+  if (!state.parsed) return;
+  for (const h of state.parsed.horses) {
+    if (pastReviewsCache[h.name] === undefined) {
+      try {
+        pastReviewsCache[h.name] = await getReviewsByHorseName(h.name);
+      } catch (e) {
+        pastReviewsCache[h.name] = [];
+      }
+    }
+  }
+  render();
+}
+
+// ===========================================================
+// 8. Googleスプレッドシート連携
+// ===========================================================
+const GSHEET_KEY = 'keiba_gsheet_urls_v1';
+
+function loadGSheetUrls() {
+  try {
+    const json = localStorage.getItem(GSHEET_KEY);
+    if (!json) return { raceUrl: '', horsesUrl: '' };
+    return JSON.parse(json);
+  } catch (e) {
+    return { raceUrl: '', horsesUrl: '' };
+  }
+}
+
+function saveGSheetUrls(urls) {
+  try {
+    localStorage.setItem(GSHEET_KEY, JSON.stringify(urls));
+  } catch (e) {}
+}
+
+// 通常のスプシURL → CSVエクスポートURLに変換
+function normalizeGSheetUrl(url) {
+  if (!url) return null;
+  url = url.trim();
+  if (url.includes('output=csv') || url.includes('format=csv')) return url;
+  
+  // 公開URL「/pubhtml」→ CSVに変換
+  const pubMatch = url.match(/\/spreadsheets\/d\/e\/([\w-]+)\/pubhtml(?:\?gid=(\d+))?/);
+  if (pubMatch) {
+    const id = pubMatch[1];
+    const gid = pubMatch[2] || '0';
+    return `https://docs.google.com/spreadsheets/d/e/${id}/pub?gid=${gid}&single=true&output=csv`;
+  }
+  
+  // 通常の編集URL → エクスポートURL
+  const editMatch = url.match(/\/spreadsheets\/d\/([\w-]+)/);
+  if (editMatch) {
+    const id = editMatch[1];
+    let gid = '0';
+    const gidMatch = url.match(/[#?&]gid=(\d+)/);
+    if (gidMatch) gid = gidMatch[1];
+    return `https://docs.google.com/spreadsheets/d/${id}/export?format=csv&gid=${gid}`;
+  }
+  
+  return null;
+}
+
+async function fetchGSheetCsv(url) {
+  const csvUrl = normalizeGSheetUrl(url);
+  if (!csvUrl) throw new Error('スプシURLの形式が認識できません');
+  
+  const response = await fetch(csvUrl, { redirect: 'follow' });
+  if (!response.ok) {
+    throw new Error(`HTTP ${response.status}: 「リンクを知っている全員：閲覧者」設定を確認してください`);
+  }
+  return response.text();
+}
+
+async function importFromGSheet(url, type) {
+  const csvText = await fetchGSheetCsv(url);
+  const rows = parseCSV(csvText);
+  
+  let imported = 0;
+  for (const row of rows) {
+    if (!row['レースID']) continue;
+    
+    if (type === 'race') {
+      await saveRaceToDB(row);
+      imported++;
+    } else if (type === 'horses') {
+      const horseName = row['馬名'];
+      if (!horseName) continue;
+      await saveHorseReviewToDB({
+        ...row,
+        normalizedName: normalizeName(horseName)
+      });
+      imported++;
+    }
+  }
+  return imported;
+}
+
+async function syncFromGSheet() {
+  const urls = loadGSheetUrls();
+  if (!urls.raceUrl && !urls.horsesUrl) {
+    alert('スプシURLが登録されていません。「📊 スプシ設定」から登録してください。');
+    return;
+  }
+  
+  const btn = document.getElementById('gsheet-sync-btn');
+  if (btn) {
+    btn.disabled = true;
+    btn.textContent = '⏳ 取得中...';
+  }
+  
+  try {
+    let raceCount = 0, horseCount = 0;
+    const errors = [];
+    
+    if (urls.raceUrl) {
+      try {
+        raceCount = await importFromGSheet(urls.raceUrl, 'race');
+      } catch (e) {
+        errors.push(`レース情報: ${e.message}`);
+      }
+    }
+    if (urls.horsesUrl) {
+      try {
+        horseCount = await importFromGSheet(urls.horsesUrl, 'horses');
+      } catch (e) {
+        errors.push(`各馬記録: ${e.message}`);
+      }
+    }
+    
+    const stats = await getDBStats();
+    let msg = `✓ 同期完了\n\n今回取得:\nレース ${raceCount}件 / 馬記録 ${horseCount}件\n\n現在のDB:\nレース ${stats.races}件 / 馬記録 ${stats.reviews}件`;
+    if (errors.length > 0) {
+      msg += `\n\n⚠️ エラー:\n${errors.join('\n')}`;
+    }
+    alert(msg);
+    
+    pastReviewsCache = {};
+    render();
+  } catch (e) {
+    alert('同期失敗: ' + e.message);
+  } finally {
+    if (btn) {
+      btn.disabled = false;
+      btn.textContent = '🔄 最新を取得';
+    }
+  }
+}
+
+function openGSheetSettings() {
+  const urls = loadGSheetUrls();
+  const dialog = document.createElement('div');
+  dialog.className = 'duplicate-dialog-overlay';
+  dialog.id = 'gsheet-settings-dialog';
+  dialog.innerHTML = `
+    <div class="duplicate-dialog" style="max-width:480px;">
+      <h3 style="color:#007aff;">📊 スプレッドシート設定</h3>
+      <div style="font-size:11px; color:#86868b; margin-bottom:12px; line-height:1.5;">
+        スプシを「リンクを知っている全員：<strong>閲覧者</strong>」に設定し、URLを貼り付けてください。
+      </div>
+      
+      <div style="margin-bottom:12px;">
+        <label style="font-size:12px; font-weight:600; display:block; margin-bottom:4px;">📋 レース情報シートのURL</label>
+        <input type="text" id="gsheet-race-url" value="${escapeHtml(urls.raceUrl || '')}"
+          placeholder="https://docs.google.com/spreadsheets/d/..."
+          style="width:100%; padding:8px; border:1px solid #d2d2d7; border-radius:6px; font-size:11px; font-family:monospace;">
+      </div>
+      
+      <div style="margin-bottom:16px;">
+        <label style="font-size:12px; font-weight:600; display:block; margin-bottom:4px;">🐎 各馬記録シートのURL</label>
+        <input type="text" id="gsheet-horses-url" value="${escapeHtml(urls.horsesUrl || '')}"
+          placeholder="https://docs.google.com/spreadsheets/d/..."
+          style="width:100%; padding:8px; border:1px solid #d2d2d7; border-radius:6px; font-size:11px; font-family:monospace;">
+      </div>
+      
+      <details style="margin-bottom:16px;">
+        <summary style="font-size:12px; color:#007aff; cursor:pointer;">🔧 共有設定の手順</summary>
+        <div style="font-size:11px; color:#86868b; margin-top:8px; padding:8px; background:#f5f5f7; border-radius:6px; line-height:1.6;">
+          <strong>各シートで以下を実施：</strong><br>
+          1. スプシ右上の「共有」ボタンをクリック<br>
+          2. 「一般的なアクセス」を「リンクを知っている全員」に変更<br>
+          3. 役割を「閲覧者」に設定<br>
+          4. シートのタブを開いた状態でブラウザのURLをコピー<br>
+          ※2シート分（レース情報・各馬記録）それぞれのURLが必要です<br>
+          ※異なるタブを開いて、それぞれのURLをコピーしてください
+        </div>
+      </details>
+      
+      <div class="duplicate-actions">
+        <button onclick="saveGSheetSettings()" style="background:#34c759;">💾 保存</button>
+        <button onclick="closeGSheetSettings()" style="background:#86868b;">キャンセル</button>
+      </div>
+    </div>
+  `;
+  document.body.appendChild(dialog);
+}
+
+function saveGSheetSettings() {
+  const raceUrl = document.getElementById('gsheet-race-url').value.trim();
+  const horsesUrl = document.getElementById('gsheet-horses-url').value.trim();
+  
+  if (raceUrl && !normalizeGSheetUrl(raceUrl)) {
+    alert('レース情報のURLが認識できません。GoogleスプシのURLを貼ってください。');
+    return;
+  }
+  if (horsesUrl && !normalizeGSheetUrl(horsesUrl)) {
+    alert('各馬記録のURLが認識できません。GoogleスプシのURLを貼ってください。');
+    return;
+  }
+  
+  saveGSheetUrls({ raceUrl, horsesUrl });
+  closeGSheetSettings();
+  render();
+}
+
+function closeGSheetSettings() {
+  const dialog = document.getElementById('gsheet-settings-dialog');
+  if (dialog) dialog.remove();
+}
+
+// ===========================================================
+// 9. State管理
+// ===========================================================
+
+// ---- State定義 ----
+const state = {
+  parsed: null,
+  mode: 'predict',
+  bias: 'flat',
+  isOpening: false,
+  abilityRanks: {},
+  raceDateOverride: null,
+  raceGradeOverride: null,
+  
+  // 回顧モード用
+  review: {
+    racePace: null,
+    raceBias: null,
+    horses: {},
+    commentOpen: {},
+  },
+};
+
+// ---- localStorage自動保存 ----
+const STORAGE_KEY = 'keiba_tool_state_v1';
+
+function saveStateToLocalStorage() {
+  try {
+    const stateJson = JSON.stringify(state);
+    localStorage.setItem(STORAGE_KEY, stateJson);
+  } catch (e) {
+    console.warn('State保存失敗:', e);
+  }
+}
+
+function loadStateFromLocalStorage() {
+  try {
+    const stateJson = localStorage.getItem(STORAGE_KEY);
+    if (!stateJson) return false;
+    const saved = JSON.parse(stateJson);
+    Object.assign(state, saved);
+    return true;
+  } catch (e) {
+    console.warn('State読込失敗:', e);
+    return false;
+  }
+}
+
+function clearStateFromLocalStorage() {
+  try {
+    localStorage.removeItem(STORAGE_KEY);
+  } catch (e) {}
+}
+
+/**
+ * State更新の中央集約点。
+ * Stateを変更する全てのコードはこの関数を経由すること。
+ * 自動保存＋再描画が必ず実行される。
+ * 
+ * @param {Function} mutator - state を引数に取り、変更を行う関数
+ * @param {Object} [options]
+ * @param {boolean} [options.skipRender=false] - 再描画をスキップ（テキスト入力中など）
+ * @param {boolean} [options.skipSave=false] - 保存をスキップ（render前の一時的な変更など）
+ * 
+ * @example
+ *   update(s => { s.bias = 'inner_front'; });
+ *   update(s => { s.review.racePace = 'mid'; }, { skipRender: true });
+ */
+function update(mutator, options = {}) {
+  mutator(state);
+  if (!options.skipSave) saveStateToLocalStorage();
+  if (!options.skipRender) render();
+}
+
+// 現在の入力状態に変更があるか（リロード警告用）
+function hasUnsavedChanges() {
+  if (!state.parsed) return false;
+  // 何らかの入力があれば「未保存変更あり」とみなす
+  if (Object.keys(state.abilityRanks).length > 0) return true;
+  if (state.bias !== 'flat') return true;
+  if (state.isOpening) return true;
+  if (state.review.racePace || state.review.raceBias) return true;
+  if (Object.keys(state.review.horses).length > 0) {
+    for (const k in state.review.horses) {
+      const r = state.review.horses[k];
+      if (r.start !== 'normal' || r.trouble !== 'none' || r.finish !== 'normal' || r.comment) {
+        return true;
+      }
+    }
+  }
+  return false;
+}
+
+// ページ離脱時の警告
+if (typeof window !== 'undefined') {
+  window.addEventListener('beforeunload', (e) => {
+    if (hasUnsavedChanges()) {
+      e.preventDefault();
+      e.returnValue = '';
+      return '';
+    }
+  });
+}
+
+// ---- 各種setter（State更新は全てupdate()経由） ----
+
+// 予想モード
+function setMode(m)      { update(s => { s.mode = m; }); }
+function setBias(v)      { update(s => { s.bias = v; }); }
+function setOpening(v)   { update(s => { s.isOpening = v; }); }
+function setRaceDate(v)  { update(s => { s.raceDateOverride = v; }, { skipRender: true }); }
+function setRaceGrade(v) { update(s => { s.raceGradeOverride = v === '' ? null : v; }); }
+function setRank(name, rank) {
+  update(s => {
+    if (s.abilityRanks[name] === rank) {
+      delete s.abilityRanks[name];
+    } else {
+      s.abilityRanks[name] = rank;
+    }
+  });
+}
+
+// 回顧モード
+function setRacePace(v)        { update(s => { s.review.racePace = v; }); }
+function setRaceBias(v)        { update(s => { s.review.raceBias = v; }); }
+function setRaceIdOverride(v)  { update(s => { s.review.raceIdOverride = v; }, { skipRender: true }); }
+
+function getReviewHorse(name) {
+  if (!state.review.horses[name]) {
+    state.review.horses[name] = { start: 'normal', trouble: 'none', finish: 'normal', comment: '' };
+  }
+  return state.review.horses[name];
+}
+function setReviewHorse(name, key, value) {
+  update(s => {
+    const r = s.review.horses[name] || (s.review.horses[name] = { start: 'normal', trouble: 'none', finish: 'normal', comment: '' });
+    r[key] = value;
+  });
+}
+function setReviewComment(name, comment, doRender) {
+  update(s => {
+    const r = s.review.horses[name] || (s.review.horses[name] = { start: 'normal', trouble: 'none', finish: 'normal', comment: '' });
+    r.comment = comment;
+  }, { skipRender: !doRender });
+}
+function toggleComment(name) {
+  update(s => { s.review.commentOpen[name] = !s.review.commentOpen[name]; });
+}
+function isReviewModified(name) {
+  const r = state.review.horses[name];
+  if (!r) return false;
+  return r.start !== 'normal' || r.trouble !== 'none' || r.finish !== 'normal' || r.comment !== '';
+}
+
+// ===========================================================
+// 10. 解析実行・重複検知
+// ===========================================================
+function runParse() {
+  const raw = document.getElementById('input').value;
+  if (!raw.trim()) {
+    document.getElementById('output').innerHTML = '<div class="card warn">テキストを入力してください</div>';
+    return;
+  }
+  
+  let parsed;
+  try {
+    parsed = parseUmabashira(raw);
+  } catch (e) {
+    document.getElementById('output').innerHTML = `<div class="card err">パースエラー: ${e.message}<br>${e.stack}</div>`;
+    return;
+  }
+  
+  // 新しいレース解析時の処理を関数化
+  applyNewRaceParse(parsed);
+}
+
+function applyNewRaceParse(parsed) {
+  // 新しいレース解析時は予想・回顧データを全てリセット
+  update(s => {
+    s.parsed = parsed;
+    s.bias = 'flat';
+    s.isOpening = false;
+    s.abilityRanks = {};
+    s.raceDateOverride = null;
+    s.raceGradeOverride = null;
+    s.review.racePace = null;
+    s.review.raceBias = null;
+    s.review.raceIdOverride = undefined;
+    s.review.horses = {};
+    s.review.commentOpen = {};
+  });
+  pastReviewsCache = {};
+  
+  // 過去回顧データを非同期でロード
+  loadPastReviewsForCurrentRace();
+  
+  // 重複検知（DBに同じレースIDがあるか）
+  checkDuplicateRace(parsed);
+}
+
+// レースIDが既にDBに存在するかチェック
+async function checkDuplicateRace(parsed) {
+  const raceId = generateRaceId(parsed.race);
+  if (!raceId) return;
+  
+  try {
+    const db = await openDB();
+    const existing = await new Promise((resolve, reject) => {
+      const tx = db.transaction([STORE_RACES], 'readonly');
+      const req = tx.objectStore(STORE_RACES).get(raceId);
+      req.onsuccess = () => resolve(req.result);
+      req.onerror = () => resolve(null);
+    });
+    
+    if (existing) {
+      showDuplicateDialog(raceId, existing);
+    }
+  } catch (e) {
+    console.warn('重複検知失敗:', e);
+  }
+}
+
+function showDuplicateDialog(raceId, existingRace) {
+  const dialog = document.createElement('div');
+  dialog.className = 'duplicate-dialog-overlay';
+  dialog.innerHTML = `
+    <div class="duplicate-dialog">
+      <h3>⚠️ このレースは既に回顧済みです</h3>
+      <div class="duplicate-info">
+        <div><strong>${existingRace['日付'] || ''} ${existingRace['開催場'] || ''} ${existingRace['レース名'] || ''}</strong></div>
+        <div style="font-size:11px; color:#86868b; margin-top:4px;">レースID: ${raceId}</div>
+        <div style="font-size:12px; margin-top:6px;">
+          ペース: ${existingRace['実際ペース'] || '未記録'} / バイアス: ${existingRace['実際バイアス'] || '未記録'}
+        </div>
+      </div>
+      <div class="duplicate-actions">
+        <button onclick="loadExistingReview('${raceId}')" style="background:#007aff;">📝 既存データを編集</button>
+        <button onclick="closeDuplicateDialog()" style="background:#ff9500;">🆕 新規記録（上書き）</button>
+        <button onclick="closeDuplicateDialog(true)" style="background:#86868b;">キャンセル</button>
+      </div>
+      <div style="font-size:10px; color:#86868b; margin-top:8px; text-align:center;">
+        ※「既存編集」を選ぶと、過去の回顧内容が読み込まれます
+      </div>
+    </div>
+  `;
+  document.body.appendChild(dialog);
+}
+
+function closeDuplicateDialog(cancel) {
+  const dialog = document.querySelector('.duplicate-dialog-overlay');
+  if (dialog) dialog.remove();
+  
+  if (cancel) {
+    // キャンセル時は解析結果も破棄
+    update(s => { s.parsed = null; }, { skipRender: true });
+    document.getElementById('output').innerHTML = '<div class="card warn">解析をキャンセルしました</div>';
+  }
+}
+
+async function loadExistingReview(raceId) {
+  try {
+    const db = await openDB();
+    
+    // レース情報を取得
+    const raceData = await new Promise((resolve) => {
+      const tx = db.transaction([STORE_RACES], 'readonly');
+      const req = tx.objectStore(STORE_RACES).get(raceId);
+      req.onsuccess = () => resolve(req.result);
+    });
+    
+    // 各馬の記録を取得
+    const horseReviews = await new Promise((resolve) => {
+      const tx = db.transaction([STORE_HORSE_REVIEWS], 'readonly');
+      const idx = tx.objectStore(STORE_HORSE_REVIEWS).index('raceId');
+      const reviews = [];
+      const req = idx.openCursor(IDBKeyRange.only(raceId));
+      req.onsuccess = (e) => {
+        const cursor = e.target.result;
+        if (cursor) {
+          reviews.push(cursor.value);
+          cursor.continue();
+        } else {
+          resolve(reviews);
+        }
+      };
+    });
+    
+    // ステートに反映
+    update(s => {
+      if (raceData) {
+        const paceMap = { 'ハイ': 'high', 'ハイ寄り': 'high_ish', 'ミドル': 'mid', 'スロー寄り': 'slow_ish', 'スロー': 'slow' };
+        s.review.racePace = paceMap[raceData['実際ペース']] || null;
+        const biasMap = { 'フラット': 'flat', '内前有利': 'inner_front', '外差し有利': 'outer_back' };
+        s.review.raceBias = biasMap[raceData['実際バイアス']] || null;
+      }
+      
+      // 各馬の記録を反映
+      const startMap = { '普通': 'normal', '出遅れ': 'late' };
+      const troubleMap = { 'なし': 'none', 'あり': 'yes' };
+      const finishMap = { '普通': 'normal', '伸びた': 'extended', '垂れた': 'faded', '届かず': 'couldnt' };
+      
+      for (const r of horseReviews) {
+        const name = r['馬名'];
+        if (!name) continue;
+        s.review.horses[name] = {
+          start: startMap[r['スタート']] || 'normal',
+          trouble: troubleMap[r['不利']] || 'none',
+          finish: finishMap[r['直線の動き']] || 'normal',
+          comment: r['コメント'] || '',
+        };
+        if (r['コメント']) {
+          s.review.commentOpen[name] = true;
+        }
+      }
+      
+      // 回顧モードに切り替え
+      s.mode = 'review';
+    });
+    
+    closeDuplicateDialog();
+    
+    // 通知
+    setTimeout(() => {
+      alert(`✓ ${horseReviews.length}頭分の既存回顧データを読み込みました`);
+    }, 100);
+  } catch (e) {
+    alert('読み込み失敗: ' + e.message);
+    closeDuplicateDialog();
+  }
+}
+
+// ===========================================================
+// 11. レンダリング
+// ===========================================================
+function render() {
+  if (!state.parsed) return;
+  const parsed = state.parsed;
+  
+  // 脚質判定
+  const horsesWithStyle = parsed.horses.map(h => ({
+    ...h,
+    runStyle: classifyRunStyle(h)
+  }));
+  
+  // 全フラグを付与（予想モード用）
+  const horses = computeAllFlags(horsesWithStyle, parsed.race, state.bias);
+  const pace = classifyPace(horses);
+  
+  // 残り馬（注意フラグなし）
+  const remaining = horses.filter(h => h.flags.cautions.length === 0);
+  
+  const modeTabsHtml = `
+    <div class="mode-tabs">
+      <button class="mode-tab ${state.mode === 'predict' ? 'active' : ''}" onclick="setMode('predict')">🎯 予想モード</button>
+      <button class="mode-tab ${state.mode === 'review' ? 'active' : ''}" onclick="setMode('review')">📝 回顧モード</button>
+    </div>
+  `;
+  
+  const effectiveDateText = state.raceDateOverride !== null 
+    ? state.raceDateOverride 
+    : (parsed.race.dateText || '');
+  const effectiveGrade = state.raceGradeOverride !== null
+    ? state.raceGradeOverride
+    : (parsed.race.grade || '');
+  
+  const raceInfoHtml = `
+    <div class="card">
+      <h2>📋 レース情報</h2>
+      <div class="race-info">
+        ${kv('レース名', parsed.race.raceName)}
+        ${kv('開催場', parsed.race.venue)}
+        ${kv('R番号', parsed.race.raceNum ? parsed.race.raceNum + 'R' : null)}
+        ${kv('発走', parsed.race.startTime)}
+        ${kv('距離', parsed.race.distance ? parsed.race.distance + 'm' : null)}
+        ${kv('コース', `${parsed.race.surface || ''} ${parsed.race.direction || ''} ${parsed.race.courseType || ''} ${parsed.race.courseLetter || ''}`.trim() || null)}
+        ${kv('頭数', parsed.race.headCount ? parsed.race.headCount + '頭' : null)}
+        ${kv('天候', parsed.race.weather)}
+        ${kv('馬場', parsed.race.trackCondition)}
+      </div>
+      <div style="margin-top:12px;">
+        <label style="font-size:11px; color:#86868b; display:block; margin-bottom:4px;">
+          グレード${parsed.race.grade ? ` <span style="color:#34c759;">（自動取得: ${parsed.race.grade}）</span>` : ' <span style="color:#ff9500;">（自動取得不可）</span>'}
+        </label>
+        <div class="seg" style="flex-wrap:wrap;">
+          ${segBtn('', '無し', effectiveGrade === '', "setRaceGrade('')")}
+          ${segBtn('GI', 'GⅠ', effectiveGrade === 'GI', "setRaceGrade('GI')")}
+          ${segBtn('GII', 'GⅡ', effectiveGrade === 'GII', "setRaceGrade('GII')")}
+          ${segBtn('GIII', 'GⅢ', effectiveGrade === 'GIII', "setRaceGrade('GIII')")}
+          ${segBtn('L', 'L', effectiveGrade === 'L', "setRaceGrade('L')")}
+          ${segBtn('OP', 'OP', effectiveGrade === 'OP', "setRaceGrade('OP')")}
+          ${segBtn('3勝', '3勝', effectiveGrade === '3勝', "setRaceGrade('3勝')")}
+          ${segBtn('2勝', '2勝', effectiveGrade === '2勝', "setRaceGrade('2勝')")}
+          ${segBtn('1勝', '1勝', effectiveGrade === '1勝', "setRaceGrade('1勝')")}
+          ${segBtn('未勝利', '未勝利', effectiveGrade === '未勝利', "setRaceGrade('未勝利')")}
+          ${segBtn('新馬', '新馬', effectiveGrade === '新馬', "setRaceGrade('新馬')")}
+        </div>
+      </div>
+      <div style="margin-top:12px;">
+        <label style="font-size:11px; color:#86868b; display:block; margin-bottom:2px;">レース日付（YYYY/MM/DD または MM/DD）</label>
+        <input type="text" value="${escapeHtml(effectiveDateText)}" 
+          oninput="setRaceDate(this.value)" 
+          onblur="render()"
+          style="width:100%; padding:6px 8px; border:1px solid #d2d2d7; border-radius:6px; font-size:12px; font-family:monospace;"
+          placeholder="例: 2026/04/26">
+        ${!parsed.race.dateText ? '<div style="font-size:10px; color:#ff9500; margin-top:2px;">⚠️ 日付が自動取得できないため手動入力してください</div>' : ''}
+      </div>
+    </div>
+  `;
+  
+  let modeContentHtml = '';
+  if (state.mode === 'predict') {
+    modeContentHtml = renderPredictMode(parsed, horses, pace, remaining);
+  } else {
+    modeContentHtml = renderReviewMode(parsed, horsesWithStyle);
+  }
+  
+  document.getElementById('output').innerHTML = modeTabsHtml + raceInfoHtml + modeContentHtml;
+}
+
+// ---- 予想モード ----
+function renderPredictMode(parsed, horses, pace, remaining) {
+  return `
+    <div class="card">
+      <h2>📥 過去回顧データ</h2>
+      ${(() => {
+        const urls = loadGSheetUrls();
+        const hasUrls = urls.raceUrl || urls.horsesUrl;
+        return `
+          <div style="font-size:11px; color:#86868b; margin-bottom:8px;">
+            ${hasUrls ? '✓ スプシ連携設定済み' : 'スプシURLを登録すると、ボタン1つで最新データを取得できます'}
+          </div>
+          <div style="display:flex; flex-direction:column; gap:8px; margin-bottom:12px;">
+            ${hasUrls ? `<button id="gsheet-sync-btn" onclick="syncFromGSheet()" style="background:#5856d6; align-self:flex-start;">🔄 最新を取得</button>` : ''}
+            <button onclick="openGSheetSettings()" style="background:#fff; color:#007aff; border:1px solid #007aff; align-self:flex-start; padding:6px 12px; font-size:12px;">📊 スプシ設定${hasUrls ? '（変更）' : ''}</button>
+          </div>
+          <details>
+            <summary style="font-size:12px; color:#86868b; cursor:pointer;">📁 CSVファイルから直接アップロード</summary>
+            <div style="display:flex; flex-direction:column; gap:8px; margin-top:8px;">
+              <label class="upload-btn">
+                📋 レース情報CSV
+                <input type="file" accept=".csv,.tsv,text/csv" multiple onchange="handleCSVUpload(this,'race')" style="display:none;">
+              </label>
+              <label class="upload-btn">
+                🐎 各馬記録CSV
+                <input type="file" accept=".csv,.tsv,text/csv" multiple onchange="handleCSVUpload(this,'horses')" style="display:none;">
+              </label>
+              <button onclick="handleClearDB()" style="background:#ff3b30; align-self:flex-start; padding:6px 12px; font-size:11px;">DBを全削除</button>
+            </div>
+          </details>
+        `;
+      })()}
+    </div>
+    
+    <div class="card">
+      <h2>⚙️ 当日入力</h2>
+      <div style="margin-bottom:12px;">
+        <div style="font-size:12px; color:#86868b; margin-bottom:4px;">トラックバイアス</div>
+        <div class="seg">
+          ${segBtn('flat', 'フラット', state.bias === 'flat', "setBias('flat')")}
+          ${segBtn('inner_front', '内前有利', state.bias === 'inner_front', "setBias('inner_front')")}
+          ${segBtn('outer_back', '外差し有利', state.bias === 'outer_back', "setBias('outer_back')")}
+        </div>
+      </div>
+      <div>
+        <div style="font-size:12px; color:#86868b; margin-bottom:4px;">開幕週</div>
+        <div class="seg">
+          ${segBtn('off', 'いいえ', !state.isOpening, "setOpening(false)")}
+          ${segBtn('on', 'はい', state.isOpening, "setOpening(true)")}
+        </div>
+      </div>
+    </div>
+    
+    <div class="card">
+      <h2>🏇 ペース判定</h2>
+      <div class="race-info">
+        ${kv('判定結果', pace.result)}
+        ${kv('確実逃げ馬', pace.surely + '頭')}
+        ${kv('可能性逃げ馬', pace.maybe + '頭')}
+      </div>
+      <h3 style="font-size:13px; margin:12px 0 6px;">脚質内訳</h3>
+      <table>
+        <tr><th>分類</th><th>頭数</th><th>馬</th></tr>
+        ${runStyleSummary(horses)}
+      </table>
+    </div>
+    
+    ${remaining.length < horses.length ? `
+    <div class="card" style="border-left: 4px solid #34c759;">
+      <h2>✨ 残り馬（注意フラグなし: ${remaining.length}頭 / 全${horses.length}頭）</h2>
+      <div style="font-size:12px;">
+        ${remaining.map(h => `<span style="display:inline-block; margin:2px 4px; padding:4px 8px; background:#e8f8ee; border-radius:4px;">${h.num !== null ? h.num : ''} ${h.name} <small style="color:#86868b;">${h.runStyle.type.replace('馬','')}</small></span>`).join('')}
+      </div>
+    </div>` : ''}
+    
+    <div class="tab-buttons">
+      <button class="active" onclick="switchTab(0, this)">出走馬</button>
+      <button onclick="switchTab(1, this)">JSON生データ</button>
+    </div>
+    
+    <div id="tab-0" class="tab active">
+      ${horses.map(h => renderHorse(h)).join('')}
+    </div>
+    
+    <div id="tab-1" class="tab">
+      <div class="card">
+        <div class="result">${escapeHtml(JSON.stringify({race: parsed.race, horses, pace, state}, null, 2))}</div>
+      </div>
+    </div>
+  `;
+}
+
+// ---- 回顧モード ----
+function renderReviewMode(parsed, horses) {
+  const autoRaceId = generateRaceId(parsed.race);
+  const raceId = state.review.raceIdOverride !== undefined 
+    ? state.review.raceIdOverride 
+    : (autoRaceId || '');
+  const modifiedCount = horses.filter(h => isReviewModified(h.name)).length;
+  
+  return `
+    <div class="card">
+      <h2>📝 レース全体の記録</h2>
+      <div style="margin-bottom:8px;">
+        <label style="font-size:11px; color:#86868b; display:block; margin-bottom:2px;">レースID（YYYYMMDD-開催場-R）</label>
+        <input type="text" value="${escapeHtml(raceId)}" oninput="setRaceIdOverride(this.value)" 
+          style="width:100%; padding:6px 8px; border:1px solid #d2d2d7; border-radius:6px; font-size:12px; font-family:monospace;"
+          placeholder="例: 20260426-京都-11">
+        ${!autoRaceId ? '<div style="font-size:10px; color:#ff9500; margin-top:2px;">⚠️ 自動生成できないため手動入力してください</div>' : ''}
+      </div>
+      
+      <div style="margin-bottom:12px;">
+        <div style="font-size:12px; color:#86868b; margin-bottom:4px;">実際のペース</div>
+        <div class="seg" style="flex-wrap:wrap;">
+          ${segBtn('high', 'ハイ', state.review.racePace === 'high', "setRacePace('high')")}
+          ${segBtn('high_ish', 'ハイ寄り', state.review.racePace === 'high_ish', "setRacePace('high_ish')")}
+          ${segBtn('mid', 'ミドル', state.review.racePace === 'mid', "setRacePace('mid')")}
+          ${segBtn('slow_ish', 'スロー寄り', state.review.racePace === 'slow_ish', "setRacePace('slow_ish')")}
+          ${segBtn('slow', 'スロー', state.review.racePace === 'slow', "setRacePace('slow')")}
+        </div>
+      </div>
+      <div>
+        <div style="font-size:12px; color:#86868b; margin-bottom:4px;">実際のトラックバイアス</div>
+        <div class="seg">
+          ${segBtn('flat', 'フラット', state.review.raceBias === 'flat', "setRaceBias('flat')")}
+          ${segBtn('inner_front', '内前有利', state.review.raceBias === 'inner_front', "setRaceBias('inner_front')")}
+          ${segBtn('outer_back', '外差し有利', state.review.raceBias === 'outer_back', "setRaceBias('outer_back')")}
+        </div>
+      </div>
+    </div>
+    
+    <div class="card">
+      <h2>🏇 各馬の記録</h2>
+      <div style="font-size:12px; color:#86868b; margin-bottom:12px;">デフォルト「普通」のままで保存可。気になった馬だけ変更してください（変更済み: ${modifiedCount}/${horses.length}頭）</div>
+      ${horses.map(h => renderReviewHorse(h)).join('')}
+    </div>
+    
+    <div class="card">
+      <h2>📤 CSV出力</h2>
+      <div style="margin-bottom:12px;">
+        <div style="font-size:11px; color:#86868b; margin-bottom:6px;">📋 スプレッドシートに直接貼り付け（推奨）</div>
+        <button onclick="copyCSVToClipboard('race')" style="margin-right:8px; background:#34c759;">レース情報をコピー</button>
+        <button onclick="copyCSVToClipboard('horses')" style="background:#34c759;">各馬記録をコピー</button>
+      </div>
+      <div>
+        <div style="font-size:11px; color:#86868b; margin-bottom:6px;">💾 CSVファイルとして保存</div>
+        <button onclick="downloadCSV('race')" style="margin-right:8px;">レース情報CSV</button>
+        <button onclick="downloadCSV('horses')">各馬記録CSV</button>
+      </div>
+      <details style="margin-top:12px;">
+        <summary style="font-size:12px; color:#007aff; cursor:pointer;">CSV内容をプレビュー</summary>
+        <h3 style="font-size:12px; margin:8px 0 4px;">レース情報</h3>
+        <div class="csv-output">${escapeHtml(buildRaceCSV())}</div>
+        <h3 style="font-size:12px; margin:8px 0 4px;">各馬記録</h3>
+        <div class="csv-output">${escapeHtml(buildHorsesCSV())}</div>
+      </details>
+    </div>
+  `;
+}
+
+function renderReviewHorse(h) {
+  const r = getReviewHorse(h.name);
+  const modified = isReviewModified(h.name);
+  const commentOpen = state.review.commentOpen[h.name] || (r.comment && r.comment.length > 0);
+  const numHtml = h.num !== null 
+    ? `<span class="horse-num" style="width:24px;height:24px;font-size:11px;">${h.num}</span>` 
+    : '';
+  
+  return `
+    <div class="review-horse ${modified ? 'modified' : ''}">
+      <div class="review-horse-header">
+        ${numHtml}
+        <span style="font-weight:600; font-size:13px;">${h.name}</span>
+        <span style="font-size:11px; color:#86868b;">${h.runStyle ? h.runStyle.type : ''}</span>
+        <button class="comment-toggle ${commentOpen ? 'open' : ''}" onclick="toggleComment('${h.name}')" title="コメント">
+          💬${r.comment && r.comment.length > 0 ? '<span class="comment-dot"></span>' : ''}
+        </button>
+      </div>
+      <div class="review-row">
+        <div><label>スタート</label><div class="mini-seg">
+          ${miniSegBtn('normal', '普通', r.start === 'normal', `setReviewHorse('${h.name}','start','normal')`)}
+          ${miniSegBtn('late', '出遅れ', r.start === 'late', `setReviewHorse('${h.name}','start','late')`)}
+        </div></div>
+        <div><label>不利</label><div class="mini-seg">
+          ${miniSegBtn('none', 'なし', r.trouble === 'none', `setReviewHorse('${h.name}','trouble','none')`)}
+          ${miniSegBtn('yes', 'あり', r.trouble === 'yes', `setReviewHorse('${h.name}','trouble','yes')`)}
+        </div></div>
+      </div>
+      <div class="review-row">
+        <div><label>直線</label><div class="mini-seg">
+          ${miniSegBtn('normal', '普通', r.finish === 'normal', `setReviewHorse('${h.name}','finish','normal')`)}
+          ${miniSegBtn('extended', '伸びた', r.finish === 'extended', `setReviewHorse('${h.name}','finish','extended')`)}
+          ${miniSegBtn('faded', '垂れた', r.finish === 'faded', `setReviewHorse('${h.name}','finish','faded')`)}
+          ${miniSegBtn('couldnt', '届かず', r.finish === 'couldnt', `setReviewHorse('${h.name}','finish','couldnt')`)}
+        </div></div>
+      </div>
+      ${commentOpen ? `<textarea placeholder="気になった点（自由記述）" oninput="setReviewComment('${h.name}', this.value, false)" onblur="setReviewComment('${h.name}', this.value, true)">${escapeHtml(r.comment || '')}</textarea>` : ''}
+    </div>
+  `;
+}
+
+function miniSegBtn(value, label, active, onclick) {
+  return `<button class="${active ? 'active' : ''}" onclick="${onclick}">${label}</button>`;
+}
+
+// ===========================================================
+// 12. CSV出力
+// ===========================================================
+function generateRaceId(race) {
+  if (!race.venue || !race.raceNum) return null;
+  
+  // 手動入力 or 自動取得のdateText
+  const dateText = (state.raceDateOverride !== null && state.raceDateOverride !== '')
+    ? state.raceDateOverride
+    : race.dateText;
+  
+  if (!dateText) return null;
+  
+  // 「2026/04/26」「26/4/26」「4/26(日)」「4/26」のいずれにも対応
+  let yyyy, mm, dd;
+  let m;
+  if ((m = dateText.match(/^(\d{4})\/(\d{1,2})\/(\d{1,2})/))) {
+    yyyy = m[1];
+    mm = m[2].padStart(2, '0');
+    dd = m[3].padStart(2, '0');
+  } else if ((m = dateText.match(/^(\d{1,2})\/(\d{1,2})/))) {
+    yyyy = String(new Date().getFullYear());
+    mm = m[1].padStart(2, '0');
+    dd = m[2].padStart(2, '0');
+  } else {
+    return null;
+  }
+  
+  return `${yyyy}${mm}${dd}-${race.venue}-${race.raceNum}`;
+}
+
+function csvEscape(v) {
+  if (v === null || v === undefined) return '';
+  const s = String(v);
+  if (s.includes(',') || s.includes('"') || s.includes('\n')) {
+    return '"' + s.replace(/"/g, '""') + '"';
+  }
+  return s;
+}
+
+const PACE_LABEL = { high: 'ハイ', high_ish: 'ハイ寄り', mid: 'ミドル', slow_ish: 'スロー寄り', slow: 'スロー' };
+const BIAS_LABEL = { flat: 'フラット', inner_front: '内前有利', outer_back: '外差し有利' };
+const START_LABEL = { normal: '普通', late: '出遅れ' };
+const TROUBLE_LABEL = { none: 'なし', yes: 'あり' };
+const FINISH_LABEL = { normal: '普通', extended: '伸びた', faded: '垂れた', couldnt: '届かず' };
+
+function getEffectiveRaceId() {
+  if (!state.parsed) return '';
+  const auto = generateRaceId(state.parsed.race);
+  return state.review.raceIdOverride !== undefined && state.review.raceIdOverride !== ''
+    ? state.review.raceIdOverride
+    : (auto || '');
+}
+
+function buildRaceCSV() {
+  if (!state.parsed) return '';
+  const r = state.parsed.race;
+  const raceId = getEffectiveRaceId();
+  
+  // 脚質内訳とペース判定（馬柱から再計算）
+  const horsesWithStyle = state.parsed.horses.map(h => ({
+    ...h,
+    runStyle: classifyRunStyle(h)
+  }));
+  const styleCounts = countRunStyles(horsesWithStyle);
+  const predictedPace = classifyPace(horsesWithStyle);
+  
+  const headers = [
+    'レースID','レース名','日付','開催場','コース','距離',
+    '予想ペース','実際ペース','予想バイアス','実際バイアス',
+    '確実逃げ数','可能性逃げ数','確実先行数','可能性先行数','差し追込数','データ不足数'
+  ];
+  const surfaceCourse = `${r.surface || ''}${r.direction || ''}${r.courseType || ''}${r.courseLetter || ''}`;
+  const dateText = (state.raceDateOverride !== null && state.raceDateOverride !== '')
+    ? state.raceDateOverride
+    : (r.dateText || '');
+  const row = [
+    raceId,
+    r.raceName || '',
+    dateText,
+    r.venue || '',
+    surfaceCourse,
+    r.distance || '',
+    predictedPace.result,
+    PACE_LABEL[state.review.racePace] || '',
+    BIAS_LABEL[state.bias] || '',
+    BIAS_LABEL[state.review.raceBias] || '',
+    styleCounts['確実逃げ馬'] || 0,
+    styleCounts['可能性逃げ馬'] || 0,
+    styleCounts['確実先行馬'] || 0,
+    styleCounts['可能性先行馬'] || 0,
+    styleCounts['差し・追い込み馬'] || 0,
+    styleCounts['データ不足'] || 0,
+  ];
+  return headers.join(',') + '\n' + row.map(csvEscape).join(',');
+}
+
+function countRunStyles(horses) {
+  const counts = {};
+  for (const h of horses) {
+    counts[h.runStyle.type] = (counts[h.runStyle.type] || 0) + 1;
+  }
+  return counts;
+}
+
+function buildHorsesCSV() {
+  if (!state.parsed) return '';
+  const raceId = getEffectiveRaceId();
+  const headers = ['レースID','馬番','馬名','スタート','不利','直線の動き','コメント'];
+  const rows = state.parsed.horses.map(h => {
+    const r = getReviewHorse(h.name);
+    return [
+      raceId,
+      h.num !== null ? h.num : '',
+      h.name || '',
+      START_LABEL[r.start] || '',
+      TROUBLE_LABEL[r.trouble] || '',
+      FINISH_LABEL[r.finish] || '',
+      r.comment || '',
+    ];
+  });
+  return headers.join(',') + '\n' + rows.map(row => row.map(csvEscape).join(',')).join('\n');
+}
+
+function downloadCSV(type) {
+  const csv = type === 'race' ? buildRaceCSV() : buildHorsesCSV();
+  const raceId = getEffectiveRaceId() || 'race';
+  const filename = type === 'race' ? `${raceId}_race.csv` : `${raceId}_horses.csv`;
+  const csvWithBom = '\ufeff' + csv;
+  
+  // iOS Safariの共有シートを優先（Web Share API Level 2）
+  if (navigator.share && navigator.canShare) {
+    try {
+      const file = new File([csvWithBom], filename, { type: 'text/csv;charset=utf-8' });
+      if (navigator.canShare({ files: [file] })) {
+        navigator.share({ files: [file], title: filename }).catch(err => {
+          // ユーザーがキャンセルした場合などは無視
+          if (err.name !== 'AbortError') {
+            fallbackDownload(csvWithBom, filename);
+          }
+        });
+        return;
+      }
+    } catch (e) {
+      // canShareでエラーが出た場合はフォールバック
+    }
+  }
+  
+  fallbackDownload(csvWithBom, filename);
+}
+
+function fallbackDownload(content, filename) {
+  const blob = new Blob([content], { type: 'text/csv;charset=utf-8;' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = filename;
+  a.style.display = 'none';
+  document.body.appendChild(a);
+  a.click();
+  setTimeout(() => {
+    document.body.removeChild(a);
+    URL.revokeObjectURL(url);
+  }, 100);
+}
+
+// クリップボードコピー（最終手段：絶対動く）
+async function copyCSVToClipboard(type) {
+  const csv = type === 'race' ? buildRaceCSV() : buildHorsesCSV();
+  // スプレッドシート貼り付け用にTSVに変換
+  // CSVの "..." で囲まれた値の中のカンマは保持、外のカンマだけタブに置換
+  const tsv = csvToTsv(csv);
+  
+  try {
+    await navigator.clipboard.writeText(tsv);
+    alert('✓ コピーしました\nスプレッドシートに貼り付けてください');
+  } catch (e) {
+    const ta = document.createElement('textarea');
+    ta.value = tsv;
+    ta.style.position = 'fixed';
+    ta.style.left = '-9999px';
+    document.body.appendChild(ta);
+    ta.select();
+    document.execCommand('copy');
+    document.body.removeChild(ta);
+    alert('✓ コピーしました\nスプレッドシートに貼り付けてください');
+  }
+}
+
+// CSV を TSV に変換（クォート処理を考慮）
+function csvToTsv(csv) {
+  const lines = csv.split('\n');
+  return lines.map(line => {
+    const result = [];
+    let current = '';
+    let inQuotes = false;
+    for (let i = 0; i < line.length; i++) {
+      const c = line[i];
+      if (c === '"' && line[i+1] === '"' && inQuotes) {
+        current += '"';
+        i++;
+      } else if (c === '"') {
+        inQuotes = !inQuotes;
+      } else if (c === ',' && !inQuotes) {
+        result.push(current);
+        current = '';
+      } else {
+        current += c;
+      }
+    }
+    result.push(current);
+    // タブと改行はスペースに置換（セル内）
+    return result.map(v => v.replace(/[\t\n\r]/g, ' ')).join('\t');
+  }).join('\n');
+}
+
+// ===========================================================
+// 13. UIヘルパー
+// ===========================================================
+function segBtn(value, label, active, onclick) {
+  return `<button class="seg-btn ${active ? 'active' : ''}" onclick="${onclick}">${label}</button>`;
+}
+
+function kv(label, value) {
+  return `<div class="race-info-item"><span class="label">${label}</span>${value ?? '—'}</div>`;
+}
+
+function runStyleSummary(horses) {
+  const types = ['確実逃げ馬', '可能性逃げ馬', '確実先行馬', '可能性先行馬', '差し・追い込み馬', 'データ不足'];
+  return types.map(t => {
+    const filtered = horses.filter(h => h.runStyle.type === t);
+    if (filtered.length === 0) return '';
+    const horsesStr = filtered.map(h => h.num !== null ? `${h.num}${h.name}` : h.name).join(' / ');
+    return `<tr><td>${t}</td><td>${filtered.length}</td><td>${horsesStr}</td></tr>`;
+  }).join('');
+}
+
+function renderHorse(h) {
+  const numHtml = h.num !== null 
+    ? `<span class="horse-num">${h.num}</span>` 
+    : '';
+  const weightDisplay = h.bodyWeight 
+    ? `${h.bodyWeight}kg(${h.bodyWeightDiff>=0?'+':''}${h.bodyWeightDiff ?? '?'})`
+    : '体重未発表';
+  
+  // フラグのバッジ
+  const flagBadges = [];
+  if (h.flags.distance) {
+    flagBadges.push(`<span class="badge" style="background:${h.flags.distance.color}20; color:${h.flags.distance.color};">${h.flags.distance.type} ${h.flags.distance.diff}</span>`);
+  }
+  if (h.flags.courseChange) {
+    flagBadges.push(`<span class="badge" style="background:#ff950020; color:#ff9500;">⚠ コース替わり</span>`);
+  }
+  if (h.flags.tooShort) {
+    flagBadges.push(`<span class="badge" style="background:#ff3b3020; color:#ff3b30;">⚠ 距離忙しい疑い</span>`);
+  }
+  if (h.flags.biasMismatch) {
+    flagBadges.push(`<span class="badge" style="background:#ff3b3020; color:#ff3b30;">⚠ バイアス不一致</span>`);
+  }
+  if (h.flags.paceAdj && h.flags.paceAdj.length > 0) {
+    h.flags.paceAdj.forEach(adj => {
+      const color = adj.boost === '+' ? '#34c759' : '#ff9500';
+      flagBadges.push(`<span class="badge" style="background:${color}20; color:${color};">${adj.boost === '+' ? '↑' : '↓'} ${adj.race}: ${adj.type}</span>`);
+    });
+  }
+  
+  // 能力値ランク
+  const currentRank = state.abilityRanks[h.name];
+  const rankBtns = ['A', 'B', 'C'].map(r => 
+    `<button class="rank-btn ${currentRank === r ? 'rank-' + r.toLowerCase() : ''}" onclick="setRank('${h.name}', '${r}')">${r}</button>`
+  ).join('');
+  
+  // 過去回顧データ（最大5件）
+  const pastReviews = pastReviewsCache[h.name];
+  const pastReviewsHtml = renderPastReviews(pastReviews);
+  
+  return `
+    <div class="horse-card${h.flags.cautions.length > 0 ? ' caution' : ''}">
+      <div class="horse-header">
+        ${numHtml}
+        <span class="horse-name">${h.name || '?'}</span>
+        <span class="horse-meta">${h.sexAge || ''} / ${weightDisplay} / ${h.odds || '?'}倍 ${h.popularity || '?'}人気</span>
+      </div>
+      <div class="horse-meta">
+        騎手: ${h.jockeyChange ? '替' : ''}${h.jockey || '?'} (${h.burden || '?'}kg) / 厩舎: ${h.trainer ? h.trainer.area + '・' + h.trainer.name : '?'}
+      </div>
+      <div class="horse-meta" style="color:#007aff; margin-top:4px;">
+        🏁 脚質: <strong>${h.runStyle.type}</strong> (${h.runStyle.detail})
+      </div>
+      ${flagBadges.length > 0 ? `<div style="margin-top:8px;">${flagBadges.join(' ')}</div>` : ''}
+      <div style="margin-top:8px;">
+        <span style="font-size:11px; color:#86868b; margin-right:8px;">能力値ランク:</span>
+        ${rankBtns}
+      </div>
+      ${pastReviewsHtml}
+      <details style="margin-top:8px;">
+        <summary style="font-size:12px; color:#007aff; cursor:pointer;">過去${h.pastRaces.length}走を表示</summary>
+        <div class="past-races" style="margin-top:8px;">
+          <div class="past-race" style="background:#f0f0f5; font-weight:600;">
+            <span>日付</span><span>レース</span><span>着順</span><span>距離</span><span>馬場</span><span>4角</span><span>上り</span><span>ペース</span><span>1着馬</span>
+          </div>
+          ${h.pastRaces.map(r => `
+            <div class="past-race">
+              <span>${r.dateMmDd || '?'} ${r.venue || ''}</span>
+              <span>${r.raceName || (r.grade || '?')}</span>
+              <span>${r.finishOrder ?? '?'}/${r.headCount ?? '?'}</span>
+              <span>${r.surface || ''}${r.distance || '?'}</span>
+              <span>${r.trackCondition || '?'}</span>
+              <span>${r.cornerPositions ? r.cornerPositions.map(p=>p===null?'-':p).join('-') : '?'}</span>
+              <span>${r.last3F || '?'}</span>
+              <span class="pace-${r.pace}">${r.pace || '?'}</span>
+              <span>${r.isWinner ? '勝' : (r.firstPlaceHorse || '?')}${r.margin !== null ? `(${r.margin})` : ''}</span>
+            </div>
+          `).join('')}
+        </div>
+      </details>
+    </div>
+  `;
+}
+
+function renderPastReviews(reviews) {
+  if (reviews === undefined) {
+    return '<div style="margin-top:8px; font-size:11px; color:#86868b;">📚 過去回顧データを読み込み中…</div>';
+  }
+  if (reviews.length === 0) {
+    return ''; // データなしは表示しない
+  }
+  
+  const top5 = reviews.slice(0, 5);
+  return `
+    <details style="margin-top:8px;">
+      <summary style="font-size:12px; color:#5856d6; cursor:pointer; font-weight:600;">📚 過去回顧 (${reviews.length}件中 直近${top5.length}件)</summary>
+      <div style="margin-top:6px; display:flex; flex-direction:column; gap:6px;">
+        ${top5.map(r => renderPastReviewItem(r)).join('')}
+      </div>
+    </details>
+  `;
+}
+
+function renderPastReviewItem(r) {
+  const race = r.race || {};
+  const dateStr = formatRaceIdDate(r['レースID']);
+  const venue = race['開催場'] || '?';
+  const raceName = race['レース名'] || '?';
+  const courseDist = `${race['コース'] || ''}${race['距離'] || ''}`;
+  
+  // ペース・バイアス
+  const actualPace = race['実際ペース'] || race['ペース'] || '';
+  const predictedPace = race['予想ペース'] || '';
+  const actualBias = race['実際バイアス'] || race['トラックバイアス'] || '';
+  
+  // 脚質内訳
+  const styleSummary = [];
+  if (race['確実逃げ数'] && race['確実逃げ数'] !== '0') styleSummary.push(`確逃${race['確実逃げ数']}`);
+  if (race['可能性逃げ数'] && race['可能性逃げ数'] !== '0') styleSummary.push(`可逃${race['可能性逃げ数']}`);
+  if (race['確実先行数'] && race['確実先行数'] !== '0') styleSummary.push(`確先${race['確実先行数']}`);
+  if (race['可能性先行数'] && race['可能性先行数'] !== '0') styleSummary.push(`可先${race['可能性先行数']}`);
+  if (race['差し追込数'] && race['差し追込数'] !== '0') styleSummary.push(`差${race['差し追込数']}`);
+  
+  // 各馬の記録
+  const start = r['スタート'] || '';
+  const trouble = r['不利'] || '';
+  const finish = r['直線の動き'] || '';
+  const comment = r['コメント'] || '';
+  
+  // 注目すべき情報をハイライト
+  const highlights = [];
+  if (start === '出遅れ') highlights.push('🟡 出遅れ');
+  if (trouble === 'あり') highlights.push('🔴 不利あり');
+  if (finish === '伸びた') highlights.push('🟢 伸びた');
+  if (finish === '垂れた') highlights.push('🟡 垂れた');
+  if (finish === '届かず') highlights.push('🟠 届かず');
+  
+  return `
+    <div class="past-review-item">
+      <div style="font-size:12px; font-weight:600; color:#1d1d1f;">
+        📅 ${dateStr} ${venue} ${raceName} <span style="color:#86868b; font-weight:normal;">${courseDist}</span>
+      </div>
+      <div style="font-size:11px; color:#86868b; margin-top:2px;">
+        ${actualPace ? `ペース: ${actualPace}` : ''}${predictedPace && predictedPace !== actualPace ? ` <span style="color:#86868b;">(予想:${predictedPace})</span>` : ''}
+        ${actualBias ? ` / バイアス: ${actualBias}` : ''}
+      </div>
+      ${styleSummary.length > 0 ? `<div style="font-size:11px; color:#86868b;">脚質内訳: ${styleSummary.join(' / ')}</div>` : ''}
+      ${highlights.length > 0 ? `<div style="margin-top:4px;">${highlights.map(h => `<span class="badge" style="background:#5856d620; color:#5856d6;">${h}</span>`).join(' ')}</div>` : ''}
+      ${comment ? `<div style="font-size:12px; margin-top:4px; padding:4px 8px; background:#f5f5f7; border-radius:6px; border-left: 3px solid #5856d6;">💬 ${escapeHtml(comment)}</div>` : ''}
+    </div>
+  `;
+}
+
+function formatRaceIdDate(raceId) {
+  if (!raceId) return '?';
+  const m = raceId.match(/^(\d{4})(\d{2})(\d{2})/);
+  if (!m) return raceId;
+  return `${m[1]}/${m[2]}/${m[3]}`;
+}
+
+function switchTab(idx, btn) {
+  document.querySelectorAll('.tab-buttons button').forEach(b => b.classList.remove('active'));
+  document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+  btn.classList.add('active');
+  document.getElementById('tab-' + idx).classList.add('active');
+}
+
+function escapeHtml(s) {
+  return s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+}
+
+// ===========================================================
+// 14. サンプルデータ・初期化
+// ===========================================================
+function loadSample() {
+  document.getElementById('input').value = SAMPLE;
+  runParse();
+}
+
+// サンプルデータ（マイラーズC 2026/4/26）
+const SAMPLE = `11R	
+GII
+
+マイラーズC
+15:30 芝1600m(右 外 C) 18頭 曇 良
+1
+ドラゴンブーストのデータベース
+スクリーンヒーロー
+ドラゴンブースト
+トーコーディオーネ
+(エンパイアメーカー)
+栗東・藤野  
+水谷美穂  
+ゼットステーブル  
+逃中6週
+474kg (-6)
+20.4 (9人気)
+評価なし
+牡4 鹿
+
+替丹内
+1-1-0-2
+57.0
+03/08  阪神 11R
+L
+荀
+大阪城Ｓ
+国際
+別定
+1
+13頭
+2番
+7人気
+芝1800
+右 外A
+良
+1:44.0
+岩田望来
+58.0
+480kg
+(-8)
+前
+35.3
+-
+出
+ - 7 7
+後
+33.9
+M
+(サブマリーナ)
+(-0.1)
+中位伸る
+02/07  京都 11R
+OP
+荀
+アルデバラ
+国際
+別定
+16
+16頭
+6番
+9人気
+ダ1900
+右
+良
+2:05.9
+吉村誠之
+57.0
+488kg
+(+2)
+前
+35.7
+2 2 4 16
+後
+44.9
+M
+ゼットリアン
+(7.6)
+時計ＯＶ
+12/21  中山 11R
+L
+荀
+ディセンバ
+国際
+別定
+1
+16頭
+3番
+4人気
+芝1800
+右A
+重
+1:47.4
+丹内祐次
+56.0
+486kg
+(+16)
+前
+36.7
+1 1 1 1
+後
+35.2
+M
+(グランディア)
+(0.0)
+逃げ切り
+06/01  東京 11R
+G1
+荀
+東京優駿
+国際
+馬齢
+15
+18頭
+4番
+18人気
+芝2400
+左C
+良
+2:25.9
+丹内祐次
+57.0
+470kg
+(-6)
+前
+38.8
+16
+出
+ 16 16 16
+後
+34.7
+S
+クロワデュノール
+(2.2)
+リキむ
+全場芝	3	2	0	4
+京都芝1600m	1	1	0	1
+全場芝1400m	0	0	0	0
+全場芝1600m	1	1	0	2
+全場芝1800m	2	0	0	0
+重不芝	1	0	0	0
+2
+オフトレイルのデータベース
+Farhh
+オフトレイル
+ローズトレイル
+(Kingmambo)
+栗東・吉村  
+ゴドルフィン  
+Godolphin  
+差中10週
+466kg (0)
+4.2 (2人気)
+A
+四肢の運び良く外めを周回。好仕上がり
+牡5 鹿
+
+替岩田望
+初騎乗
+58.0
+02/10  東京 11R
+G3
+荀
+東京新聞杯
+国際
+別定
+10
+16頭
+6番
+6人気
+芝1600
+左D
+良
+1:32.6
+菅原明良
+59.0
+466kg
+(+6)
+前
+35.7
+- - 7 7
+後
+33.8
+S
+トロヴァトーレ
+(0.4)
+中位一杯
+11/23  京都 11R
+G1
+荀
+マイルＣＳ
+国際
+定量
+4
+18頭
+11番
+7人気
+芝1600
+右 外C
+良
+1:31.7
+菅原明良
+58.0
+460kg
+(-2)
+前
+36.2
+- - 13 13
+後
+32.6
+S
+ジャンタルマンタル
+(0.4)
+馬群割も
+全場芝	4	4	2	7
+`;
+
+// ページロード時にState復元
+if (typeof window !== 'undefined') {
+  window.addEventListener('DOMContentLoaded', () => {
+    if (loadStateFromLocalStorage()) {
+      if (state.parsed) {
+        pastReviewsCache = {};
+        render();
+        loadPastReviewsForCurrentRace();
+      }
+    }
+  });
+}
+</script>
+
+</body>
+</html>
